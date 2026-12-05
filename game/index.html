@@ -360,10 +360,15 @@
   #gada { position: absolute; right: .7em; top: 1.1em; width: 4.3em; height: auto; fill: currentColor; pointer-events: none; }
   #dbg { position: fixed; left: 8px; bottom: 8px; direction: ltr; font: 12px/1.4 ui-monospace, monospace; color: var(--ink); background: rgba(255, 255, 255, .75); padding: 6px 8px; border-radius: 6px; white-space: pre; }
   @media (prefers-reduced-motion: reduce) { #halo i, .tip.on { animation: none; } }
+  /* sound toggle */
+  #sfxBtn { position: fixed; z-index: 60; top: max(10px, env(safe-area-inset-top)); left: 10px; width: 42px; height: 42px; border-radius: 50%; border: 3px solid #3a2a1c; background: #fff7ea; color: #3a2a1c;
+            box-shadow: 0 3px 0 rgba(58,42,28,.35); display: grid; place-items: center; padding: 0; cursor: pointer; }
+  #sfxBtn svg { width: 22px; height: 22px; } #sfxBtn .x { display: none; } #sfxBtn.off .w { display: none; } #sfxBtn.off .x { display: inline; }
 </style>
 </head>
 <body>
 <div id="backdrop" hidden></div>
+<button id="sfxBtn" type="button" aria-label="השתקת צלילים" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z" fill="currentColor"/><path class="w" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div id="view">
 <div id="stage">
   <div id="kitchen" hidden>
@@ -542,6 +547,38 @@
 <div id="dbg" hidden></div>
 
 <script>
+// ---- sound effects (Epidemic Sound): decoded once the player first touches the page, muted with the button in the corner ----
+var SFX = (function () {
+  var NAMES = ['tap', 'pop', 'grab', 'zap', 'boing', 'plug', 'flip', 'stamp', 'buzz', 'evo', 'skill', 'win'];
+  var VOL = { tap: .45, pop: .55, grab: .5, zap: .75, boing: .55, plug: .8, flip: .7, stamp: .75, buzz: .55, evo: .75, skill: .75, win: .75 };
+  var ctx = null, buf = {}, on = true;
+  try { on = localStorage.getItem('sfx') !== '0'; } catch (e) {}
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ctx = new C();
+    NAMES.forEach(function (n) {
+      fetch('sfx/' + n + '.mp3').then(function (r) { return r.arrayBuffer(); })
+        .then(function (b) { ctx.decodeAudioData(b, function (d) { buf[n] = d; }, function () {}); }).catch(function () {});
+    });
+  }
+  function play(n, vol) {
+    if (!on || !ctx || !buf[n]) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    var src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = buf[n]; g.gain.value = (vol == null ? 1 : vol) * (VOL[n] || 1);
+    src.connect(g); g.connect(ctx.destination); src.start(0);
+  }
+  function set(v) { on = v; try { localStorage.setItem('sfx', v ? '1' : '0'); } catch (e) {} var b = document.getElementById('sfxBtn'); if (b) { b.classList.toggle('off', !v); b.setAttribute('aria-pressed', v ? 'false' : 'true'); } }
+  document.addEventListener('pointerdown', init, true);
+  document.addEventListener('DOMContentLoaded', function () {
+    var b = document.getElementById('sfxBtn'); set(on);
+    b.addEventListener('click', function (e) { e.stopPropagation(); set(!on); if (on) play('tap'); });
+  });
+  // every button and link taps
+  document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('button, a, .btn'); if (t && t.id !== 'sfxBtn') play('tap'); }, true);
+  return { play: play };
+})();
 (function () {
   var qs = location.search + location.hash;
   var $ = function (id) { return document.getElementById(id); };
@@ -813,7 +850,7 @@
     try { crit.setPointerCapture(ev.pointerId); } catch (e) {}
     var q = toStage(ev);
     heldLayer.appendChild(crit); cs.ox = cs.oy = 0; anchor(TUFT); face('caught');
-    G.idle = 0; cs.mode = 'held'; cs.t = 0; cs.px = cs.tx = q[0]; cs.py = cs.ty = q[1]; cs.vx = cs.vy = 0; cs.th = 0; cs.om = 0;
+    G.idle = 0; SFX.play('grab'); cs.mode = 'held'; cs.t = 0; cs.px = cs.tx = q[0]; cs.py = cs.ty = q[1]; cs.vx = cs.vy = 0; cs.th = 0; cs.om = 0;
     halo.style.opacity = 1;
   });
   crit.addEventListener('pointermove', function (ev) { if (cs.mode === 'held') { var q = toStage(ev); cs.tx = q[0]; cs.ty = q[1]; } });
@@ -822,8 +859,8 @@
     G.idle = 0;
     var dx = cs.px - TG[0], dy = (cs.py + 70) - TG[1];
     var sp = Math.sqrt(cs.vx * cs.vx + cs.vy * cs.vy), aim = sp > 700 ? (cs.vx * -dx + cs.vy * -dy) / (sp * Math.sqrt(dx * dx + dy * dy) || 1) : 0;   // thrown toward it?
-    if (Math.sqrt(dx * dx + dy * dy) < G.reach || aim > 0.85) { cs.mode = 'dive'; cs.t = 0; cs.fx = cs.px; cs.fy = cs.py; cs.fk = cs.k; halo.style.opacity = 0; return; }
-    G.fails++; G.reach = Math.min(300, G.reach + 45);
+    if (Math.sqrt(dx * dx + dy * dy) < G.reach || aim > 0.85) { SFX.play('zap'); cs.mode = 'dive'; cs.t = 0; cs.fx = cs.px; cs.fy = cs.py; cs.fk = cs.k; halo.style.opacity = 0; return; }
+    G.fails++; G.reach = Math.min(300, G.reach + 45); SFX.play('boing');
     cs.mode = 'fall'; cs.t = 0; cs.fall = 0; cs.ground = Math.min(1150, Math.max(cs.py + 60, 930)); halo.style.opacity = .45;
   }
   crit.addEventListener('pointerup', letGo); crit.addEventListener('pointercancel', letGo);
@@ -936,7 +973,7 @@
     else if (m === 'held') {
       var nx = b3.cx + (b3.tx - b3.cx) * Math.min(1, dt * 24), ny = b3.cy + (b3.ty - b3.cy) * Math.min(1, dt * 24);
       b3.vx = (nx - b3.cx) / dt; b3.vy = (ny - b3.cy) / dt; cx = nx; cy = ny;
-      if (Math.abs(cx - MON[0]) < 110 && Math.abs(cy - MON[1]) < 110) { b3.mode = 'dive'; b3.t = 0; b3.fx = cx; b3.fy = cy; halo.style.opacity = 0; }
+      if (Math.abs(cx - MON[0]) < 110 && Math.abs(cy - MON[1]) < 110) { SFX.play('zap'); b3.mode = 'dive'; b3.t = 0; b3.fx = cx; b3.fy = cy; halo.style.opacity = 0; }
       b3.rot += (Math.max(-28, Math.min(28, b3.vx * 0.02)) - b3.rot) * Math.min(1, dt * 10); sc = 1.05 + Math.sin(t * 19) * 0.015; win = true;
     }
     else if (m === 'back') { u = ease(b3.t / 0.45); cx = b3.fx + (homeX - b3.fx) * u; cy = b3.fy + (homeY - b3.fy) * u; b3.rot *= 1 - u; if (b3.t >= 0.45) { b3.mode = 'stand'; } }
@@ -955,7 +992,7 @@
     if (G.phase !== 'play' || G.scene !== 3 || (b3.mode !== 'stand' && b3.mode !== 'back')) return;
     ev.stopPropagation(); ev.preventDefault();
     try { begHit.setPointerCapture(ev.pointerId); } catch (e) {}
-    var q = toStage(ev); b3.gx = b3.cx - q[0]; b3.gy = b3.cy - q[1]; b3.tx = b3.cx; b3.ty = b3.cy; b3.vx = b3.vy = 0; b3.mode = 'held'; b3.t = 0; G.idle = 0; halo.style.opacity = 1;
+    var q = toStage(ev); b3.gx = b3.cx - q[0]; b3.gy = b3.cy - q[1]; b3.tx = b3.cx; b3.ty = b3.cy; b3.vx = b3.vy = 0; SFX.play('grab'); b3.mode = 'held'; b3.t = 0; G.idle = 0; halo.style.opacity = 1;
   });
   begHit.addEventListener('pointermove', function (ev) { if (b3.mode === 'held') { var q = toStage(ev); b3.tx = q[0] + b3.gx; b3.ty = q[1] + b3.gy; } });
   function beg3Drop() {
@@ -964,8 +1001,8 @@
     var dx = MON[0] - b3.cx, dy = MON[1] - b3.cy, d = Math.sqrt(dx * dx + dy * dy) || 1, sp = Math.sqrt(b3.vx * b3.vx + b3.vy * b3.vy);
     var aim = sp > 500 ? (b3.vx * dx + b3.vy * dy) / (sp * d) : 0;   // thrown toward the screen?
     b3.fx = b3.cx; b3.fy = b3.cy; b3.t = 0;
-    if (d < G.reach + 120 || aim > 0.8) { b3.mode = 'dive'; halo.style.opacity = 0; return; }
-    G.fails++; G.reach = Math.min(300, G.reach + 45); b3.mode = 'back'; halo.style.opacity = .45;
+    if (d < G.reach + 120 || aim > 0.8) { SFX.play('zap'); b3.mode = 'dive'; halo.style.opacity = 0; return; }
+    G.fails++; G.reach = Math.min(300, G.reach + 45); SFX.play('boing'); b3.mode = 'back'; halo.style.opacity = .45;
   }
   begHit.addEventListener('pointerup', beg3Drop); begHit.addEventListener('pointercancel', beg3Drop);
   var cable = { mode: 'off', t: 0, x: [], y: [], px: [], py: [], tx: 0, ty: 0, gx: 0, gy: 0, fx: 0, fy: 0, ex: 0, ey: 0, hand: REST, ax: 300, ay: 1050, ang: 0 };
@@ -975,7 +1012,7 @@
     for (var i = 0; i < CN; i++) { var u = i / (CN - 1), sag = Math.sin(u * Math.PI); cable.x[i] = cable.px[i] = ax + (h[0] - ax) * u + sag * 130; cable.y[i] = cable.py[i] = Math.min(FLOOR, ay + (h[1] - ay) * u + sag * 60); }
     cable.mode = 'rest'; cable.t = 0; cable.ang = 0; cable.ex = h[0]; cable.ey = h[1];
   }
-  function plugSnap() { cable.mode = 'in'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = 0; }
+  function plugSnap() { SFX.play('plug'); cable.mode = 'in'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = 0; }
   function cableFrame(t, dt) {
     var on = cable.mode !== 'off';
     cabSvg.style.display = plugEl.style.display = on ? '' : 'none'; plugHit.style.display = on && G.phase === 'play' && G.scene === 2 ? '' : 'none';
@@ -1019,7 +1056,7 @@
     if (G.phase !== 'play' || (cable.mode !== 'rest' && cable.mode !== 'back')) return;
     ev.stopPropagation(); ev.preventDefault();
     try { plugHit.setPointerCapture(ev.pointerId); } catch (e) {}
-    var q = toStage(ev); cable.gx = cable.ex - q[0]; cable.gy = cable.ey - q[1]; cable.tx = cable.ex; cable.ty = cable.ey; cable.mode = 'held'; G.idle = 0; halo.style.opacity = 1;
+    var q = toStage(ev); cable.gx = cable.ex - q[0]; cable.gy = cable.ey - q[1]; cable.tx = cable.ex; cable.ty = cable.ey; SFX.play('grab'); cable.mode = 'held'; G.idle = 0; halo.style.opacity = 1;
   });
   plugHit.addEventListener('pointermove', function (ev) { if (cable.mode === 'held') { var q = toStage(ev); cable.tx = q[0] + cable.gx; cable.ty = q[1] + cable.gy; } });
   function plugDrop() {
@@ -1027,7 +1064,7 @@
     G.idle = 0;
     var dx = cable.ex - PLUG_IN[0], dy = cable.ey - PLUG_IN[1];
     if (Math.sqrt(dx * dx + dy * dy) < G.reach) { plugSnap(); return; }
-    G.fails++; G.reach = Math.min(260, G.reach + 45); cable.mode = 'back'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = .45;
+    G.fails++; G.reach = Math.min(260, G.reach + 45); SFX.play('boing'); cable.mode = 'back'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = .45;
   }
   plugHit.addEventListener('pointerup', plugDrop); plugHit.addEventListener('pointercancel', plugDrop);
 
@@ -1039,8 +1076,8 @@
     box.classList.remove('said', 'ready');
     for (i = 0; i < qq.length; i++) qq[i].className = 'qt';
     for (i = 0; i < qq.length; i++) (function (e, n) {
-      quoteTimers.push(setTimeout(function () { e.classList.add('in'); }, 500 + n * 750));
-      quoteTimers.push(setTimeout(function () { e.classList.add('stamped'); }, 950 + n * 750));
+      quoteTimers.push(setTimeout(function () { e.classList.add('in'); SFX.play('pop', .6); }, 500 + n * 750));
+      quoteTimers.push(setTimeout(function () { e.classList.add('stamped'); SFX.play('stamp'); }, 950 + n * 750));
     })(qq[i], i);
     quoteTimers.push(setTimeout(function () { box.classList.add('said'); }, 500 + qq.length * 750 + 250));
     quoteTimers.push(setTimeout(function () { box.classList.add('ready'); }, 500 + qq.length * 750 + 1000));
@@ -1116,6 +1153,7 @@
       for (k in people) { if (k === chosen) people[k].put(SC.hero[0], SC.hero[1], SC.hero[2], 1); else people[k].put(0, 0, 0.3, 0); }
       cs.mode = 'off';
     }
+    if (p === 'slide') { SFX.play('flip'); }
     if (p === 'slide') {   // to the next scene: both pictures are up while one slides out and the other slides in
       var sr = stage.getBoundingClientRect(), half = window.innerWidth / (sr.width / 1024) / 2;
       G.slideTo = G.scene + 1; G.slideA = $(G.scene === 1 ? 'kitchen' : 'office'); G.slideB = $(G.scene === 1 ? 'office' : 'office3');
@@ -1124,12 +1162,12 @@
       G.slideB.style.transform = 'translateX(' + G.slideL + 'px)';
       G.clock = SCENES[G.slideTo].from; G.clockTo = SCENES[G.slideTo].to; setClock(fmt(G.clock)); hero.lookHold = null; cs.mode = 'off';
     }
-    if (p === 'ring') { G.count = 1; G.nextCount = 0.25; badge.textContent = '1'; hero.lookHold = 5; }
+    if (p === 'ring') { SFX.play('buzz'); G.count = 1; G.nextCount = 0.25; badge.textContent = '1'; hero.lookHold = 5; }
     if (p === 'card1') { if (three) { show('card1c'); playQuotes(); } else if (two) { show('card1b'); playTiles(); } else { show('card1'); playNotes(); } }
     if (p === 'play') { show(null); hero.lookHold = null; if (three) { cs.mode = 'off'; cable.mode = 'off'; beg.on = true; beg.t = 0; b3.mode = 'stand'; b3.t = 0; burst(B3HOME, BEG[1] - 220, 14); } else if (two) { cs.mode = 'off'; beg.on = true; beg.t = 0; beg.win = -1; cableStart(); } else { cs.mode = 'wait'; cs.t = -0.4; } }
     if (p === 'solved') { hero.lookHold = 4; }
     if (p === 'card2') { if (three) { show('card2c'); playEvo('evo3'); } else if (two) { show('card2b'); openTiles(); } else { show('card2'); playEvo(); } }
-    if (p === 'end') { show('card3'); hero.hop(); }
+    if (p === 'end') { show('card3'); hero.hop(); SFX.play('win'); }
   }
   // Scene 2 popups: the product tiles. Only the first is open; the character sighs at it; after Claude, all of them open.
   var TILES = [
@@ -1161,7 +1199,7 @@
   function later(fn, ms) { tileTimers.push(setTimeout(fn, ms)); }
   function lockTiles(id, liveFirst) { var ts = $(id).querySelectorAll('.tile'); for (var i = 0; i < ts.length; i++) { ts[i].className = i ? 'tile lock' : liveFirst ? 'tile live' : 'tile'; ts[i].querySelector('.lk').style.backgroundPosition = '0 0'; } return ts; }
   // Unlocking is quiet: the closed lock becomes the open one, the colour fades in, the lock fades out. Nothing moves or changes size.
-  function unlock(e) {
+  function unlock(e) { SFX.play('pop', .5);
     e.querySelector('.lk').style.backgroundPosition = '100% 0'; e.className = 'tile opening';
     setTimeout(function () { if (e.classList.contains('opening')) e.className = 'tile'; }, 260);
   }
@@ -1195,12 +1233,14 @@
   // Skill popup: step through the evolution sheet once and stay on the last frame.
   var evoTimer = 0;
   function evoFrame(i, id) { $(id || 'evo').style.backgroundPosition = (i % 6) * 20 + '% ' + Math.floor(i / 6) * 25 + '%'; }
+  function later2(f, ms) { return setTimeout(f, ms); }
   function playEvo(id, wait) {
     clearInterval(evoTimer); clearTimeout(evoTimer);
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { evoFrame(29, id); return; }
     evoFrame(0, id);
     var t0 = 0, last = 0;
     evoTimer = setTimeout(function () {
+      SFX.play('evo'); later2(function () { if (G.phase === 'card2') SFX.play('skill', .8); }, 1450);
       t0 = performance.now();
       evoTimer = setInterval(function () {
         var i = Math.min(29, Math.floor((performance.now() - t0) / 77));
@@ -1210,10 +1250,10 @@
     }, wait == null ? 450 : wait);
   }
   // Popup 1: each notification flies out of the phone to its place; the text and the button arrive after the last one.
-  var noteAnims = [], noteTimer = 0;
+  var noteAnims = [], noteTimer = 0, noteSfx = [];
   function playNotes() {
     var box = $('card1box'), st = $('pstage'), notes = st.querySelectorAll('.pn'), phone = st.querySelector('.pphone'), i;
-    box.classList.remove('ready'); st.classList.remove('go'); clearTimeout(noteTimer);
+    box.classList.remove('ready'); st.classList.remove('go'); clearTimeout(noteTimer); noteSfx.forEach(clearTimeout); noteSfx = [];
     for (i = 0; i < noteAnims.length; i++) noteAnims[i].cancel(); noteAnims = [];
     void st.offsetWidth; st.classList.add('go');
     var pr = phone.getBoundingClientRect(), px = pr.left + pr.width * 0.5, py = pr.top + pr.height * 0.45;
@@ -1229,9 +1269,10 @@
         { transform: 'translate(0,0) scale(1) rotate(' + rot + ')', opacity: 1 }
       ], { duration: calm ? 1 : 520, delay: first + i * gap, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
     }
+    if (!calm) for (i = 0; i < notes.length; i++) (function (n) { noteSfx.push(setTimeout(function () { SFX.play('pop', .7); }, first + n * gap + 120)); })(i);
     noteTimer = setTimeout(function () { box.classList.add('ready'); }, first + (notes.length - 1) * gap + (calm ? 50 : 600));
   }
-  function solved() { burst(TG[0], TG[1] - 60, 14); hero.hop(); setPhase('solved'); }
+  function solved() { SFX.play('pop'); burst(TG[0], TG[1] - 60, 14); hero.hop(); setPhase('solved'); }
   $('goStart').addEventListener('click', function () { wipe(function () { setPhase('pick'); }); });
   $('goPlay').addEventListener('click', function () { wipe(function () { setPhase('start'); }); });
   $('goRandom').addEventListener('click', function () { choose(Math.random() < 0.5 ? 'woman' : 'man', true); wipe(function () { setPhase('start'); }); });

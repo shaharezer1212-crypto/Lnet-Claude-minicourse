@@ -215,10 +215,10 @@
   #clock svg { display: none; }
   #clockT { position: absolute; left: 30%; right: 5%; top: 40%; bottom: 10%; display: flex; align-items: center; justify-content: center; gap: .07em; font-size: .92em; }
   .dg { display: block; flex: none; height: 1em; background: url(ui-digits.webp) no-repeat; background-size: auto 100%; }
-  #skills { position: relative; display: inline-block; width: 15.5em; aspect-ratio: 585 / 170; background: url(ui-tray.webp) center / 100% 100% no-repeat; }
-  .slot { position: absolute; top: 49%; width: 16.5%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url(ui-lock.webp) center / contain no-repeat; opacity: .5; }
-  .slot[data-n="1"] { left: 84.1%; } .slot[data-n="2"] { left: 61.5%; } .slot[data-n="3"] { left: 39%; } .slot[data-n="4"] { left: 16.4%; }
-  .slot.on { opacity: 1; width: 19%; animation: unlock .6s cubic-bezier(.3, 1.6, .5, 1); }
+  #skills { position: relative; display: inline-block; width: 12em; aspect-ratio: 454 / 170; background: url(ui-tray3.webp) center / 100% 100% no-repeat; }
+  .slot { position: absolute; top: 49%; width: 21.3%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url(ui-lock.webp) center / contain no-repeat; opacity: .5; }
+  .slot[data-n="1"] { left: 79.1%; } .slot[data-n="2"] { left: 50.2%; } .slot[data-n="3"] { left: 21.4%; }
+  .slot.on { opacity: 1; width: 24.5%; animation: unlock .6s cubic-bezier(.3, 1.6, .5, 1); }
   .slot.on[data-n="1"] { background-image: url(ui-skill-1.webp); } .slot.on[data-n="2"] { background-image: url(ui-skill-2.webp); }
   .slot.on[data-n="3"] { background-image: url(ui-skill-4.webp); } .slot.on[data-n="4"] { background-image: url(ui-skill-4.webp); }
   @keyframes unlock { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-40deg); } 100% { transform: translate(-50%, -50%); } }
@@ -444,7 +444,7 @@
     </div>
     <div class="bottom">
       <div id="skills" aria-label="סקילים">
-        <div class="slot" data-n="1"></div><div class="slot" data-n="2"></div><div class="slot" data-n="3"></div><div class="slot" data-n="4"></div>
+        <div class="slot" data-n="1"></div><div class="slot" data-n="2"></div><div class="slot" data-n="3"></div>
       </div>
     </div>
   </div>

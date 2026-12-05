@@ -347,11 +347,10 @@
   .ad .four i { flex: none; width: 2.4em; height: 2.4em; background: url(ui-lock.webp) center / contain no-repeat; }
   .cta { display: block; box-sizing: border-box; width: 100%; margin: 0 0 .5em; padding: .62em 1em .7em; border: .14em solid var(--ink); border-radius: 2em; background: var(--accent); color: #fff; font-weight: 800; font-size: 1.12em; line-height: 1.2;
          text-decoration: none; box-shadow: 0 .22em 0 var(--ink); pointer-events: auto; transition: transform .08s; }
-  .cta.alt { background: var(--olive); }
   .cta:active { transform: translateY(.15em); box-shadow: 0 .07em 0 var(--ink); }
   .cta:focus-visible { outline: .14em solid var(--ink); outline-offset: .15em; }
-  .share { display: inline-flex; align-items: center; gap: .4em; margin-top: .25em; padding: .35em 1em .4em; border-radius: 2em; background: #fff; border: .12em solid #25a35a; color: #1e8a4b; font-weight: 800; font-size: .95em; text-decoration: none; pointer-events: auto; }
-  .share svg { width: 1.3em; height: 1.3em; fill: #25a35a; }
+  .cta.wa { display: flex; align-items: center; justify-content: center; gap: .45em; background: #25a35a; }
+  .cta.wa svg { width: 1.2em; height: 1.2em; fill: #fff; }
 
   #gada { position: absolute; right: .7em; top: 1.1em; width: 4.3em; height: auto; fill: currentColor; pointer-events: none; }
   #dbg { position: fixed; left: 8px; bottom: 8px; direction: ltr; font: 12px/1.4 ui-monospace, monospace; color: var(--ink); background: rgba(255, 255, 255, .75); padding: 6px 8px; border-radius: 6px; white-space: pre; }
@@ -528,9 +527,8 @@
       <h2>רוצים להפוך את Claude לשותף החדש שלכם?</h2>
       <p class="sub">לחסוך זמן ותקציב, ולהפוך לאנשי למידה שמפיקים כמעט הכל בעצמם? יש לנו סדנה במיוחד בשבילכם.</p>
       <div class="facts"><span>4 מפגשים מעשיים</span><span>ימי א׳ · 18:00</span><span>אונליין ב־Zoom</span><span>עד 10 משתתפים</span></div>
-      <a class="cta" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener">להשארת פרטים</a>
-      <a class="cta alt" href="../syllabus/syllabus.pdf" target="_blank" rel="noopener" download>להורדת הסילבוס המלא</a>
-      <a class="share" id="goShare" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/></svg>לשלוח לחבר/ה בוואטסאפ</a>
+      <a class="cta" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener">להשארת פרטים והורדת הסילבוס המלא</a>
+      <a class="cta wa" id="goShare" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/></svg>לשלוח לחבר/ה בוואטסאפ</a>
     </div>
   </div>
 </div>

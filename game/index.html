@@ -339,7 +339,7 @@
   #card1cbox .after { opacity: 0; transform: translateY(.4em); }
   #card1cbox.ready .after { opacity: 1; transform: none; }
   #go1c { --art: url(btn-go.webp); --ar: 4.1; } #go2c { --art: url(btn-next.webp); --ar: 4.07; }
-  #evo3 { background-image: url(evo3.webp?v=2); }   /* the last evolution: from the third form to the final one */
+  #evo3 { background-image: url(evo3.webp?v=3); }   /* the last evolution: from the third form to the final one */
   #card2c .skill i { background-image: url(ui-skill-4.webp); } #card2c .skill svg { display: none; }
   /* the closing ad */
   .gcard.ad { max-width: 23em; padding: 1.1em 1.2em 1.1em; }
@@ -1063,7 +1063,7 @@
   function slots() { var s = document.querySelectorAll('.slot'); for (var i = 0; i < s.length; i++) s[i].className = 'slot'; }
   var kitchenReady = false;
   function loadKitchen() { if (kitchenReady) return; kitchenReady = true; var im = new Image(); im.src = 'kitchen.webp'; ['woman-pj.webp', 'man-pj.webp', 'office.webp', 'office3.webp', 'beg-vid.webp'].forEach(function (u) { var i2 = new Image(); i2.src = u; });
-    var lazy = document.querySelectorAll('img[data-src]'); for (var li = 0; li < lazy.length; li++) lazy[li].src = lazy[li].getAttribute('data-src'); $('hlogo').src = 'logo-s.webp'; new Image().src = 'evo.webp'; new Image().src = 'icons.webp'; new Image().src = 'lock.webp'; new Image().src = 'evo2.webp'; new Image().src = 'evo3.webp?v=2'; }
+    var lazy = document.querySelectorAll('img[data-src]'); for (var li = 0; li < lazy.length; li++) lazy[li].src = lazy[li].getAttribute('data-src'); $('hlogo').src = 'logo-s.webp'; new Image().src = 'evo.webp'; new Image().src = 'icons.webp'; new Image().src = 'lock.webp'; new Image().src = 'evo2.webp'; new Image().src = 'evo3.webp?v=3'; }
   function screen(name) {
     $('splash').hidden = name !== 'welcome'; $('backdrop').hidden = name !== 'pick';
     $('kitchenTop').hidden = name !== 'game'; $('kitchen').hidden = name !== 'game' || G.scene !== 1; $('office').hidden = name !== 'game' || G.scene < 2;

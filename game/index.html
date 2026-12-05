@@ -342,7 +342,7 @@
   /* the closing ad */
   .gcard.ad { max-width: 23em; padding: 1.1em 1.2em 1.1em; }
   .ad .kick { display: inline-block; font-size: .78em; font-weight: 800; color: #fff; background: var(--ink); border-radius: 1em; padding: .18em .85em .22em; }
-  .ad h2 { font-size: 2.6em; margin: .25em 0 .1em; color: var(--accent); text-shadow: .03em .03em 0 var(--ink); }
+  .ad h2 { font-size: 2.3em; line-height: .95; margin: .3em 0 .2em; color: var(--accent); text-shadow: .03em .03em 0 var(--ink); }
   .ad .sub { color: var(--ink); font-weight: 500; }
   .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: .35em; margin: .2em 0 .75em; }
   .facts span { font-size: .8em; font-weight: 700; color: var(--ink); background: #fff; border: .12em solid #f3cba1; border-radius: 1em; padding: .2em .7em; }
@@ -528,11 +528,10 @@
   <div class="cardw" id="card3" hidden>
     <div class="gcard ad">
       <span class="kick">סדרת מפגשי Level-up</span>
-      <h2>Claude, השותף החדש שלך</h2>
-      <p class="sub" id="txAd"></p>
-      <div class="facts"><span>4 מפגשים</span><span>ימי א׳ · 18:00</span><span>אונליין ב־Zoom</span><span>עד 10 משתתפים</span></div>
-      <div class="four"><i></i><span>והסקיל הרביעי? הוא מחכה לך בסדנה.</span></div>
-      <a class="cta" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener">לפרטים נוספים</a>
+      <h2>רוצים להפוך את Claude לשותף החדש שלכם?</h2>
+      <p class="sub">לחסוך זמן ותקציב, ולהפוך לאנשי למידה שמפיקים כמעט הכל בעצמם? יש לנו סדנה במיוחד בשבילכם.</p>
+      <div class="facts"><span>4 מפגשים מעשיים</span><span>ימי א׳ · 18:00</span><span>אונליין ב־Zoom</span><span>עד 10 משתתפים</span></div>
+      <a class="cta" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener">להשארת פרטים</a>
       <a class="cta alt" href="../syllabus/syllabus.pdf" target="_blank" rel="noopener" download>להורדת הסילבוס המלא</a>
       <button type="button" class="again" id="go3">שחקו שוב מההתחלה</button>
     </div>
@@ -727,7 +726,7 @@
   function choose(name, quiet) {
     chosen = name; hero = people[name]; T = TEXT[name];
     $('txDo').textContent = T.todo; $('txSkill').textContent = T.skill; $('tipCrit').textContent = T.catchMe;
-    $('txDo2').textContent = T.todo2; $('txStory2').textContent = T.story2; $('txAsk2').textContent = T.ask2; $('txStory3').textContent = T.story3; $('txDo3').textContent = T.todo3; $('txSkill3').textContent = T.skill3; $('txAd').textContent = T.ad;
+    $('txDo2').textContent = T.todo2; $('txStory2').textContent = T.story2; $('txAsk2').textContent = T.ask2; $('txStory3').textContent = T.story3; $('txDo3').textContent = T.todo3; $('txSkill3').textContent = T.skill3;
     $('txToast3').textContent = 'עוד שבועיים כנס ההדרכה השנתי. הטיזר לפתיחה עדיין לא קיים.';
     $('txSkill2').textContent = 'לא כל צורך חייב להפוך לעוד לומדה. עם Claude אפשר לפתוח מגוון תוצרים, קונספטים ופתרונות למידה.';
     marks();

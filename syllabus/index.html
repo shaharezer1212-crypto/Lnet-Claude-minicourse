@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סילבוס: Claude, השותף החדש שלך</title>
+<meta name="robots" content="noindex">
+<!--
+  The full syllabus, printed to syllabus/syllabus.pdf (A4) with build-pdf.cjs.
+  Source: the pitzuach document (14.10.2026) and the landing page.
+  No dates and no price here on purpose: those live on the site and change per cohort.
+-->
+<style>
+@font-face { font-family: "Gazoz"; src: url("../assets/fonts/FbGazoz-Regular.otf") format("opentype"); font-weight: 400; }
+@font-face { font-family: "Gazoz"; src: url("../assets/fonts/FbGazoz-Bold.otf") format("opentype"); font-weight: 700; }
+@font-face { font-family: "Josefin"; src: url("../assets/fonts/JosefinSans.ttf") format("truetype"); font-weight: 100 700; unicode-range: U+0030-0039, U+0041-005A, U+0061-007A, U+00C0-024F; }
+
+:root {
+  --paper: #fff; --ink: #000; --graphite: #3b3b3b; --muted: #6b6b6b; --pencil: #c9c9c6;
+  --clay: #d97757; --leaf: #93c83e; --wing: #8b4fd6; --sun: #f2b84b; --tint: #f6f2fc;
+  --font: "Josefin", "Gazoz", "Arial Hebrew", sans-serif;
+}
+@page { size: A4; margin: 16mm 17mm 18mm; }
+* { box-sizing: border-box; }
+html { background: #e9e9e6; }
+body { margin: 0; font: 400 10.6pt/1.55 var(--font); color: var(--graphite); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { max-width: 210mm; margin: 0 auto; background: var(--paper); padding: 16mm 17mm 18mm; }
+@media print { html { background: none; } .sheet { padding: 0; max-width: none; } }
+h1, h2, h3 { font-family: var(--font); color: var(--ink); line-height: 1.1; margin: 0; }
+p { margin: 0 0 .55em; }
+b, strong { color: var(--ink); }
+.latin { font-family: "Josefin", sans-serif; }
+
+/* header */
+.head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8mm; border-bottom: 1.5px solid var(--ink); padding-bottom: 5mm; }
+.head__kicker { font-size: 10pt; font-weight: 700; color: var(--wing); letter-spacing: .02em; margin-bottom: 1.5mm; }
+.head h1 { font-size: 30pt; font-weight: 700; }
+.head h1 .claude { color: var(--clay); }
+.head__sub { font-size: 12.5pt; color: var(--graphite); margin: 2mm 0 0; }
+.head__art { display: flex; align-items: flex-end; gap: 1mm; }
+.head__art img { height: 30mm; width: auto; }
+.head__art img + img { height: 24mm; margin-bottom: 4mm; }
+.head__logo { height: 9mm; width: auto; display: block; margin-bottom: 2mm; }
+
+/* facts strip */
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0 6mm; }
+.fact { border: 1.2px solid var(--ink); border-radius: 4mm; padding: 2.6mm 3.2mm; background: #fff; }
+.fact b { display: block; font-size: 13pt; line-height: 1.15; }
+.fact span { font-size: 9pt; color: var(--muted); }
+
+/* sections */
+section { margin-bottom: 6mm; }
+h2 { font-size: 15.5pt; font-weight: 700; margin-bottom: 2.5mm; display: flex; align-items: center; gap: 2.5mm; }
+h2::before { content: ""; width: 3.2mm; height: 3.2mm; border-radius: 50%; background: var(--c, var(--wing)); flex: none; }
+.two { display: grid; grid-template-columns: 1.25fr 1fr; gap: 7mm; }
+.goal { background: var(--tint); border-radius: 4mm; padding: 3.5mm 4.5mm; margin-bottom: 3mm; }
+.goal small { display: block; font-size: 9pt; font-weight: 700; color: var(--wing); margin-bottom: .5mm; }
+.goal p { margin: 0; font-size: 11.5pt; color: var(--ink); }
+ol.goals { margin: 0; padding-inline-start: 5mm; }
+ol.goals li { margin-bottom: 1.2mm; padding-inline-start: 1mm; }
+ol.goals li::marker { font-weight: 700; color: var(--wing); }
+ul.dots { margin: 0; padding: 0; list-style: none; }
+ul.dots li { position: relative; padding-inline-start: 5mm; margin-bottom: 1.3mm; }
+ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top: .55em; width: 2mm; height: 2mm; border-radius: 50%; background: var(--c, var(--leaf)); }
+
+/* sessions */
+.session { break-inside: avoid; border: 1.2px solid var(--ink); border-radius: 5mm; margin-bottom: 4.5mm; overflow: hidden; }
+.session__head { display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: center; padding: 3.2mm 4.5mm; background: var(--c); color: #fff; }
+.session__n { font: 700 22pt/1 "Josefin", sans-serif; width: 11mm; height: 11mm; border-radius: 50%; background: #fff; color: var(--c); display: grid; place-items: center; padding-top: 1.2mm; }
+.session__head h3 { color: #fff; font-size: 14pt; font-weight: 700; }
+.session__head p { margin: .6mm 0 0; font-size: 9.6pt; opacity: .92; }
+.session__body { display: grid; grid-template-columns: 1.55fr 1fr; gap: 0; }
+.session__main { padding: 3.5mm 4.5mm 3mm; }
+.session__side { padding: 3.5mm 4.5mm 3mm; background: #fafaf8; border-inline-start: 1px dashed var(--pencil); font-size: 10pt; }
+.label { font-size: 9pt; font-weight: 700; color: var(--c); margin: 0 0 1.2mm; }
+.session__side .label + p, .session__side p { margin-bottom: 2.4mm; }
+.s1 { --c: var(--clay); } .s2 { --c: var(--wing); } .s3 { --c: #6aa22c; } .s4 { --c: #1d1d1d; }
+.s3 .session__n { color: #6aa22c; } .s4 .session__n { color: #1d1d1d; }
+
+/* method */
+.method { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin-top: 1mm; }
+.step { border-radius: 4mm; padding: 3mm 3.5mm; background: #fafaf8; border: 1px solid #e2e2de; break-inside: avoid; }
+.step b { display: block; font-size: 11.5pt; margin-bottom: .8mm; }
+.step i { font-style: normal; font: 700 9pt "Josefin", sans-serif; color: var(--wing); }
+.step p { margin: 0; font-size: 9.8pt; }
+
+.box { border: 1.2px solid var(--ink); border-radius: 4mm; padding: 3.5mm 4.5mm; break-inside: avoid; }
+.box--sun { background: #fff8e8; border-color: #e2a72e; }
+.host { display: grid; grid-template-columns: 22mm 1fr; gap: 4mm; align-items: center; }
+.host img { width: 22mm; height: 22mm; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 1.2px solid var(--ink); }
+.foot { margin-top: 6mm; padding-top: 3mm; border-top: 1.5px solid var(--ink); display: flex; justify-content: space-between; align-items: center; font-size: 9.5pt; }
+.foot a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.foot img { height: 7mm; }
+.page-break { break-before: page; }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+<header class="head">
+  <div>
+    <img class="head__logo" src="../assets/img/logo-black.png" alt="Gada | Lnet">
+    <p class="head__kicker">סילבוס מלא · סדרת מפגשי Level-up</p>
+    <h1><span class="claude">Claude</span>, השותף החדש שלך</h1>
+    <p class="head__sub">סדנה מעשית בת ארבעה מפגשים למפתחות ומפתחי למידה בארגונים</p>
+  </div>
+  <div class="head__art" aria-hidden="true">
+    <img src="../assets/img/fly-sit-wave.webp" alt="">
+    <img src="../assets/img/claude-wave.webp" alt="">
+  </div>
+</header>
+
+<div class="facts">
+  <div class="fact"><b>4 מפגשים</b><span>שעה וחצי כל אחד, 6 שעות בסך הכול</span></div>
+  <div class="fact"><b>אונליין ב־Zoom</b><span>בימי א׳, 18:00 עד 19:30</span></div>
+  <div class="fact"><b>עד 10 משתתפים</b><span>קבוצה קטנה וליווי אישי</span></div>
+  <div class="fact"><b>4 תוצרים</b><span>פרויקט, Skills, לומדה וסרטון</span></div>
+</div>
+
+<section>
+  <h2>רקע</h2>
+  <div class="two">
+    <div>
+      <p>סדרת המפגשים "<span class="latin">Claude</span>, השותף החדש שלך" עוסקת בשילוב <span class="latin">Claude</span> כעמית וכשותף לעבודה השוטפת של מפתחות ומפתחי למידה בארגונים. <span class="latin">Claude</span> הוא לא כלי שפונים אליו מדי פעם, אלא שותף שמכיר את נהלי העבודה שלנו, מקבל משימות ומפיק תוצרים ברמה גבוהה.</p>
+      <p>הסדרה נשענת על תהליך ההטמעה הפנימי של <span class="latin">Claude</span> בצוות פיתוח הלמידה של Lnet. במסגרתו נבנו <span class="latin">Skills</span> לעשייה השוטפת בתפקיד, והצטבר ניסיון בהפקת לומדות וסרטוני AI ללקוחות. כל דוגמה בסדרה לקוחה מפרויקט אמיתי.</p>
+    </div>
+    <div>
+      <p class="label" style="--c:var(--wing)">למי הסדרה מיועדת</p>
+      <ul class="dots" style="--c:var(--wing)">
+        <li>מפתחות ומפתחי למידה בארגונים</li>
+        <li>מנהלות ומנהלי צוותי הדרכה</li>
+        <li>מפיקות ומפיקי תוצרי למידה</li>
+      </ul>
+      <p class="label" style="--c:var(--wing); margin-top:3mm">דרישות קדם</p>
+      <p>חשבון <span class="latin">Claude Pro</span> בתשלום (20 דולר לחודש), שאינו כלול במחיר הסדנה. אין צורך בידע קודם בתכנות.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 style="--c:var(--clay)">מטרות הסדרה</h2>
+  <div class="goal"><small>מטרת על</small><p>הלומדים ישלבו את <span class="latin">Claude</span> באופן קבוע בתהליכי העבודה שלהם כמפתחי למידה.</p></div>
+  <p class="label" style="--c:var(--clay)">מטרות ביניים: בסיום הסדרה הלומדים יוכלו</p>
+  <ol class="goals">
+    <li>להסביר את אופן העבודה עם <span class="latin">Claude</span>, ולבחור את סביבת העבודה והמודל המתאימים למשימה.</li>
+    <li>לכתוב <span class="latin">Skill</span> לתהליך חוזר בפיתוח למידה.</li>
+    <li>להפיק לומדה קצרה בשיטת <span class="latin">vibe coding</span> עם <span class="latin">Claude</span>, שאפשר להעלות למערכת LMS.</li>
+    <li>להפיק סרטון למידה קצר באמצעות <span class="latin">Claude</span> וחיבורי MCP.</li>
+  </ol>
+</section>
+
+<section>
+  <h2 style="--c:var(--graphite)">המנחה</h2>
+  <div class="host">
+    <img src="../assets/img/shahar.webp" alt="שחר עזר">
+    <div>
+      <p><b>שחר עזר</b>, מנהל תחום בינה מלאכותית וצוות פיתוח למידה ב־Gada-Lnet. מנחה וובינרים וסדנאות בנושאי כלי AI, בדגש על עבודה עם <span class="latin">Claude</span>, ומלווה ארגונים בתהליכי הטמעה. מאמין בהטמעה נכונה ומבוקרת של כלי בינה מלאכותית, כזו שיוצרת בעיקר סקרנות ולא פחד.</p>
+    </div>
+  </div>
+</section>
+
+<section class="page-break">
+  <h2 style="--c:var(--leaf)">תוכנית המפגשים</h2>
+
+  <article class="session s1">
+    <div class="session__head"><span class="session__n">1</span><div><h3>מי זה <span class="latin">Claude</span>? יום הקליטה וההיכרות</h3><p>היכרות, סביבות עבודה, מודלים והרגלי עבודה נכונים</p></div></div>
+    <div class="session__body">
+      <div class="session__main">
+        <p class="label">מה לומדים</p>
+        <ul class="dots">
+          <li>מה <span class="latin">Claude</span> עושה היטב, איפה הוא טועה, ואיך בודקים את התוצרים שלו.</li>
+          <li>סביבות העבודה: הצ׳אט, פרויקטים, <span class="latin">Artifacts</span>, <span class="latin">Claude in Chrome</span> ו־<span class="latin">Claude Code</span>, ולאיזו משימה מתאימה כל סביבה.</li>
+          <li>מודלים ומסלולים: <span class="latin">Opus</span>, <span class="latin">Sonnet</span> ו־<span class="latin">Haiku</span>, ומסלולי <span class="latin">Pro</span>, <span class="latin">Max</span>, <span class="latin">Team</span> ו־<span class="latin">Enterprise</span>. איך בוחרים לפי סוג המשימה וגודל הצוות.</li>
+          <li>טוקנים, חלון הקשר ומגבלות שימוש: מה צורך טוקנים בפועל, והרגלי עבודה חסכוניים, כמו שיחה חדשה לכל נושא, קבצים קבועים בפרויקט במקום הדבקה חוזרת, ובחירת מודל לפי המשימה.</li>
+          <li>פתיחת פרויקט: הנחיות קבועות, חומרי רקע כמו מדריך סגנון ותבניות, ושיתוף עם חברי הצוות.</li>
+        </ul>
+      </div>
+      <div class="session__side">
+        <p class="label">התנסות</p>
+        <p>פותחים פרויקט לתוצר שאתם עובדים עליו עכשיו, עם הנחיות קבועות וחומרי רקע.</p>
+        <p class="label">יוצאים עם</p>
+        <p>פרויקט עבודה ראשון ב־<span class="latin">Claude</span>, ויכולת לבחור כלי ומודל לכל משימה.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="session s2">
+    <div class="session__head"><span class="session__n">2</span><div><h3><span class="latin">Skills</span>: יום הפיתוח המקצועי</h3><p>מלמדים את <span class="latin">Claude</span> את שיטת העבודה שלכם</p></div></div>
+    <div class="session__body">
+      <div class="session__main">
+        <p class="label">מה לומדים</p>
+        <ul class="dots">
+          <li>מהו <span class="latin">Skill</span>, ובמה הוא שונה מפרומפט ומהנחיות פרויקט.</li>
+          <li>איך מזהים תהליך עבודה חוזר שמתאים להפוך ל־<span class="latin">Skill</span>.</li>
+          <li>מבנה קובץ <span class="latin">SKILL.md</span>: שם, תיאור שמפעיל את ה־<span class="latin">Skill</span>, הוראות, תבניות וקבצי עזר.</li>
+          <li>הדגמה על <span class="latin">Skills</span> שיצרנו לצוותי פיתוח למידה: מטרות למידה, מסמך פיצוח, תסריט לומדה ועריכה לשונית.</li>
+          <li>כתיבת <span class="latin">Skill</span> בעזרת <span class="latin">Claude</span>, בדיקה שלו ושיתוף עם הצוות.</li>
+        </ul>
+      </div>
+      <div class="session__side">
+        <p class="label">התנסות</p>
+        <p>כל משתתף יוצר סט ראשון של <span class="latin">Skills</span> לפי הצורך שלו, מתוך שיחה שכבר עבדה, ובודק אותם.</p>
+        <p class="label">יוצאים עם</p>
+        <p>סט <span class="latin">Skills</span> אישי, וגם סט <span class="latin">Skills</span> מוכן למפתחי למידה.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="session s3">
+    <div class="session__head"><span class="session__n">3</span><div><h3><span class="latin">Claude</span> כמפיק: יום העבודה בהפקה</h3><p>לומדה בשיטת <span class="latin">vibe coding</span></p></div></div>
+    <div class="session__body">
+      <div class="session__main">
+        <p class="label">מה לומדים</p>
+        <ul class="dots">
+          <li><span class="latin">Claude</span> מול כלי ההפקה: עבודה בדפדפן מול מערכות LMS, וסיוע בהפקה ב־<span class="latin">Storyline</span> וב־<span class="latin">Rise 360</span>.</li>
+          <li><span class="latin">vibe coding</span>: מה זה, ואילו לומדות מתאים לבנות כך.</li>
+          <li>פיתוח לומדה קצרה ב־HTML עם <span class="latin">Claude</span>: מסכי תוכן, אינטראקציות, שאלות ומשוב.</li>
+        </ul>
+      </div>
+      <div class="session__side">
+        <p class="label">התנסות</p>
+        <p>כל משתתף מפיק לומדה קצרה מהתוכן שהביא, לפי הצורך שלו.</p>
+        <p class="label">יוצאים עם</p>
+        <p>לומדה קצרה שאפשר להעלות למערכת LMS.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="session s4">
+    <div class="session__head"><span class="session__n">4</span><div><h3><span class="latin">Claude</span> בהפקות וידאו: יום באולפן</h3><p>חיבורי MCP, עיצוב ועריכת וידאו</p></div></div>
+    <div class="session__body">
+      <div class="session__main">
+        <p class="label">מה לומדים</p>
+        <ul class="dots">
+          <li>חיבורי MCP: מה זה, ואיך מחברים ל־<span class="latin">Claude</span> כלים ליצירת תמונה, וידאו ועיצוב.</li>
+          <li>יכולות העיצוב של <span class="latin">Claude</span>: לוחות תכנון (סטוריבורד), מסכים וגרפיקה.</li>
+          <li><span class="latin">Claude Code</span> בהפקה: עריכת סרטון ברמה של עורך וידאו.</li>
+        </ul>
+      </div>
+      <div class="session__side">
+        <p class="label">התנסות</p>
+        <p>כל משתתף מפיק סרטון למידה קצר לפי הצורך שלו.</p>
+        <p class="label">יוצאים עם</p>
+        <p>סרטון למידה קצר, ותהליך הפקה שאפשר לחזור עליו.</p>
+      </div>
+    </div>
+  </article>
+</section>
+
+<section style="margin-top:7mm">
+  <h2 style="--c:var(--sun)">מתודולוגיית הלמידה</h2>
+  <p>הסדרה בנויה כתוכנית קליטה של עובד חדש: כל מפגש הוא "יום" נוסף בעבודה המשותפת עם <span class="latin">Claude</span>. הלמידה מבוססת התנסות, וכל מפגש עובר באותו מסלול:</p>
+  <div class="method">
+    <div class="step"><i>01</i><b>הדגמה</b><p>המנחה מדגים על פרויקט אמיתי מצוות פיתוח למידה פעיל, כולל מה לא עבד.</p></div>
+    <div class="step"><i>02</i><b>התנסות</b><p>זמן מובנה בכל מפגש, על משימה מהעבודה של המשתתפים ולא על תרגיל גנרי.</p></div>
+    <div class="step"><i>03</i><b>בדיקה ושיתוף</b><p>בודקים את התוצרים מול הסטנדרט המקצועי, ומשתפים מה עבד ומה צריך לדייק.</p></div>
+    <div class="step"><i>04</i><b>יישום בין המפגשים</b><p>משימה קצרה לעבודה האמיתית, וליווי אישי עד המפגש הבא.</p></div>
+  </div>
+  <div class="two" style="margin-top:4mm">
+    <div>
+      <p class="label" style="--c:#c9901c">מה מבדיל את הסדרה</p>
+      <ul class="dots" style="--c:var(--sun)">
+        <li><b>נבנתה מתוך עבודה אמיתית:</b> מבוססת על הטמעה שבוצעה בפועל בצוות פיתוח למידה פעיל.</li>
+        <li><b>ממוקדת בפיתוח למידה:</b> לא בינה מלאכותית באופן כללי, אלא שלבי העבודה שלכם, ממטרות ופיצוח ועד לומדה וסרטון.</li>
+        <li><b>עבודה על הצורך שלכם:</b> יוצאים מכל מפגש עם תוצר שאפשר להשתמש בו.</li>
+        <li><b>קבוצה קטנה:</b> עד 10 משתתפים, וליווי אישי בין המפגשים.</li>
+      </ul>
+    </div>
+    <div class="box box--sun">
+      <p class="label" style="--c:#c9901c">מה מקבלים</p>
+      <ul class="dots" style="--c:var(--sun)">
+        <li>ארבעה מפגשים של שעה וחצי</li>
+        <li>ליווי אישי בין המפגשים</li>
+        <li>הקלטות של כל המפגשים</li>
+        <li>סט <span class="latin">Skills</span> מותאם למפתחי למידה</li>
+        <li>שיטת עבודה שכבר נבדקה בצוות פעיל, במקום חודשים של ניסוי וטעייה</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<footer class="foot">
+  <span>להרשמה ולפרטים נוספים: <a href="https://shaharezer1212-crypto.github.io/Lnet-Claude-minicourse/">לאתר הסדנה</a></span>
+  <img src="../assets/img/logo-black.png" alt="Gada | Lnet">
+</footer>
+
+</main>
+</body>
+</html>

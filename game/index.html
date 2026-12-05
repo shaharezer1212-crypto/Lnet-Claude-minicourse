@@ -97,7 +97,8 @@
   /* scene 2: the office. The monitor's screen is a live layer over the picture. */
   #office { left: 0; top: 0; width: 1024px; height: 1536px; background: url(office.webp) 0 0 / 1024px 1536px no-repeat; }
   #office > * { position: absolute; }
-  #office.s3 { background-image: url(office3.webp); }   /* scene 3: another corner of the same office */
+  #office.s3, #office3 { background-image: url(office3.webp); }
+  #office3 { left: 0; top: 0; width: 1024px; height: 1536px; background: url(office3.webp) 0 0 / 1024px 1536px no-repeat; }   /* scene 3: another corner of the same office */
   #office.s3 #socket { display: none; }
   #monGlow { left: 711px; top: 752px; width: 229px; height: 151px; clip-path: polygon(7px 0, 229px 10px, 223px 151px, 0 139px); }
   #office.calling #monGlow { animation: mring .5s ease-in-out infinite alternate; }
@@ -130,7 +131,9 @@
            background: radial-gradient(closest-side, rgba(84, 42, 10, .55), rgba(84, 42, 10, .3) 55%, rgba(84, 42, 10, 0)); }
   #beg { left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; transform-origin: 0 0; }
   #beg img { position: absolute; max-width: none; }
-  #begA { left: -195px; top: -527px; width: 416px; height: 530px; } #begB { left: -172px; top: -526px; width: 338px; height: 529px; opacity: 0; }
+  #begA { left: -195px; top: -527px; width: 416px; height: 530px; } #begB, #begC { left: -172px; top: -526px; width: 338px; height: 529px; opacity: 0; }
+  #beg.vid #begA, #beg.vid #begB { visibility: hidden; } #beg.vid #begC { opacity: 1; }
+  #btape { transform: translate(-128px, -468px) rotate(-12deg); }
   #plug { left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
   #plug i { position: absolute; left: -10px; top: -25px; width: 60px; height: 50px; box-sizing: border-box; border-radius: 15px; background: #f6ead8; border: 6px solid #5b4b8f; box-shadow: inset 0 -7px 0 rgba(0, 0, 0, .12); }
   #plug i::before, #plug i::after { content: ""; position: absolute; left: 100%; margin-left: 5px; width: 20px; height: 8px; border-radius: 0 4px 4px 0; background: #a9a2b3; }
@@ -381,6 +384,7 @@
     <div id="socket"></div>
     <div class="ml l"><i></i></div><div class="ml r"><i></i></div><div class="ml l d2"><i></i></div><div class="ml r d2"><i></i></div>
   </div>
+  <div id="office3" hidden></div>
   <div id="slot">
     <div id="crit">
       <div id="critIn">
@@ -403,7 +407,7 @@
   </div>
   <div id="heldLayer"></div>
   <div id="begSh" style="display:none"></div>
-  <div id="beg" style="display:none"><img id="begA" data-src="beg.webp" alt=""><img id="begB" data-src="beg-happy.webp" alt=""><div id="btape" aria-hidden="true"><i><b>הטיזר</b></i></div></div>
+  <div id="beg" style="display:none"><div id="btape" aria-hidden="true"><i><b>הטיזר</b></i></div><img id="begA" data-src="beg.webp" alt=""><img id="begB" data-src="beg-happy.webp" alt=""><img id="begC" data-src="beg-vid.webp" alt=""></div>
   <div id="begHit" role="button" aria-label="Claude עם קלטת הווידאו"></div>
   <svg id="cable" viewBox="0 0 1024 1536" width="1024" height="1536" aria-hidden="true" style="display:none"><path id="cabA"/><path id="cabB"/><path id="cabC"/><path id="cabP"/></svg>
   <div id="plug" style="display:none"><i></i></div>
@@ -921,16 +925,17 @@
 
   // ---- scene 3: the grown Claude holds the cassette; the player grabs him and throws him into the computer ----
   var b3 = { mode: 'stand', t: 0, cx: 0, cy: 0, tx: 0, ty: 0, gx: 0, gy: 0, fx: 0, fy: 0, vx: 0, vy: 0, rot: 0 }, begHit = $('begHit'), btape = $('btape');
-  var B3MID = 265;   // the sprite's middle, above its feet, in sprite pixels
+  var B3MID = 265, B3HOME = 225;   // the sprite's middle, above its feet, in sprite pixels
   function beg3Frame(t, dt) {
     b3.t += dt;
-    var k = BEG[2] * back(Math.min(1, beg.t / 0.35)), m = b3.mode, sc = 1, win = false, cx, cy, u;
+    var k = 0.78 * back(Math.min(1, beg.t / 0.4)), m = b3.mode, sc = 1, win = false, cx, cy, u;
     if (m === 'gone') { begEl.style.display = begSh.style.display = 'none'; return; }
-    var homeX = BEG[0], homeY = BEG[1] - B3MID * k;
+    var homeX = B3HOME, homeY = BEG[1] - B3MID * k;
     if (m === 'stand') { cx = homeX; cy = homeY; b3.rot = Math.sin(t * 2.2) * 1.8; }
     else if (m === 'held') {
       var nx = b3.cx + (b3.tx - b3.cx) * Math.min(1, dt * 24), ny = b3.cy + (b3.ty - b3.cy) * Math.min(1, dt * 24);
       b3.vx = (nx - b3.cx) / dt; b3.vy = (ny - b3.cy) / dt; cx = nx; cy = ny;
+      if (Math.abs(cx - MON[0]) < 110 && Math.abs(cy - MON[1]) < 110) { b3.mode = 'dive'; b3.t = 0; b3.fx = cx; b3.fy = cy; halo.style.opacity = 0; }
       b3.rot += (Math.max(-28, Math.min(28, b3.vx * 0.02)) - b3.rot) * Math.min(1, dt * 10); sc = 1.05 + Math.sin(t * 19) * 0.015; win = true;
     }
     else if (m === 'back') { u = ease(b3.t / 0.45); cx = b3.fx + (homeX - b3.fx) * u; cy = b3.fy + (homeY - b3.fy) * u; b3.rot *= 1 - u; if (b3.t >= 0.45) { b3.mode = 'stand'; } }
@@ -941,10 +946,8 @@
     if (m === 'dive') b3.rot = 540 * u * u;
     b3.cx = cx; b3.cy = cy;
     begEl.style.transform = 'translate(' + cx + 'px,' + cy + 'px) rotate(' + b3.rot + 'deg) scale(' + (k * sc) + ') translate(0px,' + B3MID + 'px)';
-    begA.style.opacity = win ? 0 : 1; begB.style.opacity = win ? 1 : 0;
-    btape.style.transform = win ? 'translate(150px,-205px) rotate(18deg)' : 'translate(214px,-268px) rotate(-12deg)';   // in the raised fist / the fist at his side
     var onFloor = m === 'stand' || m === 'back';
-    begSh.style.opacity = onFloor ? 1 : 0.25; begSh.style.transform = 'translate(' + (BEG[0] + 6) + 'px,' + (BEG[1] - 6) + 'px) scale(' + (onFloor ? 1 : 0.7) + ')';
+    begSh.style.opacity = onFloor ? 1 : 0.25; begSh.style.transform = 'translate(' + (B3HOME + 6) + 'px,' + (BEG[1] - 6) + 'px) scale(' + (onFloor ? 1.15 : 0.8) + ')';
     begHit.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
   }
   begHit.addEventListener('pointerdown', function (ev) {
@@ -958,9 +961,9 @@
     if (b3.mode !== 'held') return;
     G.idle = 0;
     var dx = MON[0] - b3.cx, dy = MON[1] - b3.cy, d = Math.sqrt(dx * dx + dy * dy) || 1, sp = Math.sqrt(b3.vx * b3.vx + b3.vy * b3.vy);
-    var aim = sp > 700 ? (b3.vx * dx + b3.vy * dy) / (sp * d) : 0;   // thrown toward the screen?
+    var aim = sp > 500 ? (b3.vx * dx + b3.vy * dy) / (sp * d) : 0;   // thrown toward the screen?
     b3.fx = b3.cx; b3.fy = b3.cy; b3.t = 0;
-    if (d < G.reach + 60 || aim > 0.85) { b3.mode = 'dive'; halo.style.opacity = 0; return; }
+    if (d < G.reach + 120 || aim > 0.8) { b3.mode = 'dive'; halo.style.opacity = 0; return; }
     G.fails++; G.reach = Math.min(300, G.reach + 45); b3.mode = 'back'; halo.style.opacity = .45;
   }
   begHit.addEventListener('pointerup', beg3Drop); begHit.addEventListener('pointercancel', beg3Drop);
@@ -1058,7 +1061,7 @@
   function show(id) { ['card1', 'card2', 'card1b', 'card2b', 'card1c', 'card2c', 'card3'].forEach(function (c) { $(c).hidden = c !== id; }); document.body.classList.toggle('card', !!id); }
   function slots() { var s = document.querySelectorAll('.slot'); for (var i = 0; i < s.length; i++) s[i].className = 'slot'; }
   var kitchenReady = false;
-  function loadKitchen() { if (kitchenReady) return; kitchenReady = true; var im = new Image(); im.src = 'kitchen.webp'; ['woman-pj.webp', 'man-pj.webp', 'office.webp', 'office3.webp'].forEach(function (u) { var i2 = new Image(); i2.src = u; });
+  function loadKitchen() { if (kitchenReady) return; kitchenReady = true; var im = new Image(); im.src = 'kitchen.webp'; ['woman-pj.webp', 'man-pj.webp', 'office.webp', 'office3.webp', 'beg-vid.webp'].forEach(function (u) { var i2 = new Image(); i2.src = u; });
     var lazy = document.querySelectorAll('img[data-src]'); for (var li = 0; li < lazy.length; li++) lazy[li].src = lazy[li].getAttribute('data-src'); $('hlogo').src = 'logo-s.webp'; new Image().src = 'evo.webp'; new Image().src = 'icons.webp'; new Image().src = 'lock.webp'; new Image().src = 'evo2.webp'; }
   function screen(name) {
     $('splash').hidden = name !== 'welcome'; $('backdrop').hidden = name !== 'pick';
@@ -1078,21 +1081,21 @@
   }
   function setScene(n) {
     G.scene = n; SC = SCENES[n]; $('office').classList.toggle('s3', n === 3); begEl.classList.toggle('vid', n === 3);
-    if (n === 3) { cable.mode = 'off'; b3.mode = 'stand'; } SP = SC.spots; TG = SC.target; cs.last = -1; cs.spot = null; G.fails = 0; G.reach = 150;
+    if (n === 3) { cable.mode = 'off'; beg.on = false; b3.mode = 'stand'; } SP = SC.spots; TG = SC.target; cs.last = -1; cs.spot = null; G.fails = 0; G.reach = 150;
     halo.style.left = TG[0] + 'px'; halo.style.top = TG[1] + 'px';
     tipPhone.style.right = SC.tipAt[0] + 'px'; tipPhone.style.top = SC.tipAt[1] + 'px';
   }
   function setPhase(p) {
     G.phase = p; G.t = 0; G.idle = 0; G.cs = 0; G.moved = false;
     if (p !== 'start' && p !== 'roll' && p !== 'slide') clockShow(false);
-    if (p === 'welcome' || p === 'start' || p === 'slide') { cable.mode = 'off'; beg.on = false; }
+    if (p === 'welcome' || p === 'start' || (p === 'slide' && G.scene === 1)) { cable.mode = 'off'; beg.on = false; }
     screen(p === 'welcome' ? 'welcome' : p === 'pick' ? 'pick' : 'game');
     var two = G.scene === 2, three = G.scene === 3, off = G.scene >= 2;
     $('toast3').classList.toggle('on', three && p === 'ring');
     if (!(two && (p === 'intro' || p === 'ring'))) $('toast').classList.remove('on'); else if (p === 'ring') $('toast').classList.add('on');
     stage.classList.toggle('ringing', p === 'ring' && !off);
     $('office').classList.toggle('calling', p === 'ring' && off);
-    $('monGlow').className = two && (p === 'solved' || p === 'card2' || p === 'end' || p === 'roll') ? 'solved' : three && (p === 'solved' || p === 'card2' || p === 'end') ? 'teaser' : '';
+    $('monGlow').className = two && (p === 'solved' || p === 'card2' || p === 'end' || p === 'roll' || p === 'slide') ? 'solved' : three && (p === 'solved' || p === 'card2' || p === 'end') ? 'teaser' : '';
     $('monHit').style.pointerEvents = p === 'ring' && off ? 'auto' : 'none';
     pscreen.className = p === 'ring' ? 'ring' : (p === 'solved' || p === 'card2' || p === 'end' || p === 'roll' || p === 'slide') ? 'solved' : '';
     badge.className = (p === 'ring' || p === 'card1' || p === 'play') ? 'pop' : '';
@@ -1112,16 +1115,17 @@
       for (k in people) { if (k === chosen) people[k].put(SC.hero[0], SC.hero[1], SC.hero[2], 1); else people[k].put(0, 0, 0.3, 0); }
       cs.mode = 'off';
     }
-    if (p === 'slide') {   // kitchen -> office: both pictures are up while one slides out and the other slides in
+    if (p === 'slide') {   // to the next scene: both pictures are up while one slides out and the other slides in
       var sr = stage.getBoundingClientRect(), half = window.innerWidth / (sr.width / 1024) / 2;
+      G.slideTo = G.scene + 1; G.slideA = $(G.scene === 1 ? 'kitchen' : 'office'); G.slideB = $(G.scene === 1 ? 'office' : 'office3');
       G.slideL = 2 * half + 500; G.slideSwap = (half + 60) / G.slideL; G.slid = false;
-      $('office').hidden = false; $('kitchen').style.willChange = $('office').style.willChange = 'transform';
-      $('office').style.transform = 'translateX(' + G.slideL + 'px)';
-      G.clock = 450; G.clockTo = 565; setClock(fmt(450)); hero.lookHold = null; cs.mode = 'off';
+      G.slideB.hidden = false; G.slideA.style.willChange = G.slideB.style.willChange = 'transform';
+      G.slideB.style.transform = 'translateX(' + G.slideL + 'px)';
+      G.clock = SCENES[G.slideTo].from; G.clockTo = SCENES[G.slideTo].to; setClock(fmt(G.clock)); hero.lookHold = null; cs.mode = 'off';
     }
     if (p === 'ring') { G.count = 1; G.nextCount = 0.25; badge.textContent = '1'; hero.lookHold = 5; }
     if (p === 'card1') { if (three) { show('card1c'); playQuotes(); } else if (two) { show('card1b'); playTiles(); } else { show('card1'); playNotes(); } }
-    if (p === 'play') { show(null); hero.lookHold = null; if (three) { cs.mode = 'off'; cable.mode = 'off'; if (!beg.on) { beg.on = true; beg.t = 0; } b3.mode = 'stand'; b3.t = 0; } else if (two) { cs.mode = 'off'; beg.on = true; beg.t = 0; beg.win = -1; cableStart(); } else { cs.mode = 'wait'; cs.t = -0.4; } }
+    if (p === 'play') { show(null); hero.lookHold = null; if (three) { cs.mode = 'off'; cable.mode = 'off'; beg.on = true; beg.t = 0; b3.mode = 'stand'; b3.t = 0; burst(B3HOME, BEG[1] - 220, 14); } else if (two) { cs.mode = 'off'; beg.on = true; beg.t = 0; beg.win = -1; cableStart(); } else { cs.mode = 'wait'; cs.t = -0.4; } }
     if (p === 'solved') { hero.lookHold = 4; }
     if (p === 'card2') { if (three) { show('card2c'); playEvo('evo3'); } else if (two) { show('card2b'); openTiles(); } else { show('card2'); playEvo(); } }
     if (p === 'end') { show('card3'); hero.hop(); }
@@ -1234,7 +1238,7 @@
   $('phoneHit').addEventListener('pointerdown', function (ev) { ev.stopPropagation(); if (G.phase === 'ring') setPhase('card1'); });
   $('monHit').addEventListener('pointerdown', function (ev) { ev.stopPropagation(); if (G.phase === 'ring') setPhase('card1'); });
   $('go1b').addEventListener('click', function () { setPhase('play'); });
-  $('go2b').addEventListener('click', function () { show(null); document.querySelector('.slot[data-n="2"]').className = 'slot on'; setTimeout(function () { G.clock = 565; G.clockTo = 840; setPhase('roll'); }, 900); });
+  $('go2b').addEventListener('click', function () { show(null); document.querySelector('.slot[data-n="2"]').className = 'slot on'; setTimeout(function () { setPhase('slide'); }, 700); });
   $('go1c').addEventListener('click', function () { setPhase('play'); });
   $('go2c').addEventListener('click', function () { show(null); document.querySelector('.slot[data-n="3"]').className = 'slot on'; setTimeout(function () { setPhase('end'); }, 900); });
   $('go1').addEventListener('click', function () { setPhase('play'); });
@@ -1259,7 +1263,7 @@
       tipPhone.classList.toggle('on', late3 && (G.phase === 'ring' || (G.phase === 'play' && h3)));
       var on3 = G.phase === 'play' && b3.mode === 'stand' && (late3 || (G.t > 0.6 && G.t < 5 && !G.fails));
       if (tipCrit.textContent !== T.feed) tipCrit.textContent = T.feed;
-      if (on3) { tipCrit.style.left = '26px'; tipCrit.style.top = (BEG[1] - 462) + 'px'; tipCrit.className = 'tip tl on'; } else tipCrit.classList.remove('on');
+      if (on3) { tipCrit.style.left = '60px'; tipCrit.style.top = (BEG[1] - 560) + 'px'; tipCrit.className = 'tip tl on'; } else tipCrit.classList.remove('on');
       return;
     }
     var two = G.scene === 2, held = two ? cable.mode === 'held' : cs.mode === 'held';
@@ -1284,15 +1288,19 @@
     }
     if (G.phase === 'slide') {
       if (G.cs === 0) { clockShow(true); G.cs = 1; }
-      if (G.t > 0.45) { G.clock = Math.min(G.clockTo, G.clock + dt * 115 / 1.55); setClock(fmt(G.clock)); }
-      var u = ease(Math.max(0, Math.min(1, (G.t - 0.7) / 1.2))), L = G.slideL, k1 = SCENES[1].hero, k2 = SCENES[2].hero;
-      $('kitchen').style.transform = 'translateX(' + (-L * u) + 'px)'; $('office').style.transform = 'translateX(' + (L * (1 - u)) + 'px)';
-      if (!G.slid && u >= G.slideSwap) { G.slid = true; hero.wear('work'); }   // the outfit changes while the character is off screen
+      var SA = SCENES[G.slideTo - 1], SB = SCENES[G.slideTo];
+      if (G.t > 0.45) { G.clock = Math.min(G.clockTo, G.clock + dt * (SB.to - SB.from) / 1.55); setClock(fmt(G.clock)); }
+      var u = ease(Math.max(0, Math.min(1, (G.t - 0.7) / 1.2))), L = G.slideL, k1 = SA.hero, k2 = SB.hero;
+      G.slideA.style.transform = 'translateX(' + (-L * u) + 'px)'; G.slideB.style.transform = 'translateX(' + (L * (1 - u)) + 'px)';
+      if (G.slideTo === 3) { var shift = (-L * u).toFixed(1) + 'px 0'; begEl.style.translate = begSh.style.translate = cabSvg.style.translate = plugEl.style.translate = shift; }   // Claude and his cable leave with the office
+      if (!G.slid && u >= G.slideSwap) { G.slid = true; hero.wear(SB.wear); }   // the outfit changes while the character is off screen
       if (G.slid) hero.put(k2[0] + L * (1 - u), k2[1], k2[2], 1); else hero.put(k1[0] - L * u, k1[1], k1[2], 1);
       if (G.t > 2.5 && G.cs === 1) { clockShow(false); G.cs = 2; }
       if (G.t > 2.85) {
-        $('kitchen').style.transform = $('office').style.transform = ''; $('kitchen').style.willChange = $('office').style.willChange = '';
-        setScene(2); hero.put(k2[0], k2[1], k2[2], 1); setPhase('intro');
+        G.slideA.style.transform = G.slideB.style.transform = ''; G.slideA.style.willChange = G.slideB.style.willChange = '';
+        if (G.slideTo === 3) { begEl.style.translate = begSh.style.translate = cabSvg.style.translate = plugEl.style.translate = ''; }
+        setScene(G.slideTo); if (G.slideTo === 3) $('office3').hidden = true;
+        hero.put(k2[0], k2[1], k2[2], 1); setPhase('intro');
       }
     }
     if (G.phase === 'intro') {

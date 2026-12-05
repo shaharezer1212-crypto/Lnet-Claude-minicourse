@@ -37,13 +37,14 @@ b, strong { color: var(--ink); }
 .head h1 { font-size: 30pt; font-weight: 700; }
 .head h1 .claude { color: var(--clay); }
 .head__sub { font-size: 12.5pt; color: var(--graphite); margin: 2mm 0 0; }
-.head__art { display: flex; align-items: flex-end; gap: 1mm; }
-.head__art img { height: 30mm; width: auto; }
-.head__art img + img { height: 24mm; margin-bottom: 4mm; }
+.head { position: relative; }
+.head__art { position: relative; align-self: end; transform: translateY(5.4mm); padding-top: 15mm; }
+.head__art .claude-img { height: 30mm; width: auto; display: block; }
+.head__art .fly-img { position: absolute; height: 21mm; width: auto; top: 0; left: 4mm; }
 .head__logo { height: 9mm; width: auto; display: block; margin-bottom: 2mm; }
 
 /* facts strip */
-.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 5mm 0 6mm; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 5mm 0 6mm; }
 .fact { border: 1.2px solid var(--ink); border-radius: 4mm; padding: 2.6mm 3.2mm; background: #fff; }
 .fact b { display: block; font-size: 13pt; line-height: 1.15; }
 .fact span { font-size: 9pt; color: var(--muted); }
@@ -89,8 +90,10 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 .host { display: grid; grid-template-columns: 22mm 1fr; gap: 4mm; align-items: center; }
 .host img { width: 22mm; height: 22mm; border-radius: 50%; object-fit: cover; object-position: 50% 20%; border: 1.2px solid var(--ink); }
 .foot { margin-top: 6mm; padding-top: 3mm; border-top: 1.5px solid var(--ink); display: flex; justify-content: space-between; align-items: center; font-size: 9.5pt; }
+.li { color: var(--wing); font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
 .foot a { color: var(--ink); font-weight: 700; text-decoration: none; }
 .foot img { height: 7mm; }
+.keep { break-inside: avoid; }
 .page-break { break-before: page; }
 </style>
 </head>
@@ -100,13 +103,12 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 <header class="head">
   <div>
     <img class="head__logo" src="../assets/img/logo-black.png" alt="Gada | Lnet">
-    <p class="head__kicker">סילבוס מלא · סדרת מפגשי Level-up</p>
     <h1><span class="claude">Claude</span>, השותף החדש שלך</h1>
-    <p class="head__sub">סדנה מעשית בת ארבעה מפגשים למפתחות ומפתחי למידה בארגונים</p>
+    <p class="head__sub">סדנה מעשית בת ארבעה מפגשים לאנשי למידה בארגונים מבית Lnet-Gada</p>
   </div>
   <div class="head__art" aria-hidden="true">
-    <img src="../assets/img/fly-sit-wave.webp" alt="">
-    <img src="../assets/img/claude-wave.webp" alt="">
+    <img class="claude-img" src="../assets/img/claude-wave.webp" alt="">
+    <img class="fly-img" src="../assets/img/fly-sit-wave.webp" alt="">
   </div>
 </header>
 
@@ -114,22 +116,22 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
   <div class="fact"><b>4 מפגשים</b><span>שעה וחצי כל אחד, 6 שעות בסך הכול</span></div>
   <div class="fact"><b>אונליין ב־Zoom</b><span>בימי א׳, 18:00 עד 19:30</span></div>
   <div class="fact"><b>עד 10 משתתפים</b><span>קבוצה קטנה וליווי אישי</span></div>
-  <div class="fact"><b>4 תוצרים</b><span>פרויקט, Skills, לומדה וסרטון</span></div>
 </div>
 
 <section>
   <h2>רקע</h2>
   <div class="two">
     <div>
-      <p>סדרת המפגשים "<span class="latin">Claude</span>, השותף החדש שלך" עוסקת בשילוב <span class="latin">Claude</span> כעמית וכשותף לעבודה השוטפת של מפתחות ומפתחי למידה בארגונים. <span class="latin">Claude</span> הוא לא כלי שפונים אליו מדי פעם, אלא שותף שמכיר את נהלי העבודה שלנו, מקבל משימות ומפיק תוצרים ברמה גבוהה.</p>
-      <p>הסדרה נשענת על תהליך ההטמעה הפנימי של <span class="latin">Claude</span> בצוות פיתוח הלמידה של Lnet. במסגרתו נבנו <span class="latin">Skills</span> לעשייה השוטפת בתפקיד, והצטבר ניסיון בהפקת לומדות וסרטוני AI ללקוחות. כל דוגמה בסדרה לקוחה מפרויקט אמיתי.</p>
+      <p>הסדנה "<span class="latin">Claude</span>, השותף החדש שלך" עוסקת בשילוב <span class="latin">Claude</span> כעמית וכשותף לעבודה השוטפת של מפתחות ומפתחי למידה בארגונים. <span class="latin">Claude</span> הוא לא כלי שפונים אליו מדי פעם, אלא שותף שמכיר את נהלי העבודה שלנו, מקבל משימות ומפיק תוצרים ברמה גבוהה.</p>
+      <p>הסדנה נשענת על ליווי תהליכי הטמעה והדרכה שביצענו במגוון רחב של ארגונים.</p>
     </div>
     <div>
-      <p class="label" style="--c:var(--wing)">למי הסדרה מיועדת</p>
+      <p class="label" style="--c:var(--wing)">למי הסדנה מיועדת</p>
       <ul class="dots" style="--c:var(--wing)">
         <li>מפתחות ומפתחי למידה בארגונים</li>
         <li>מנהלות ומנהלי צוותי הדרכה</li>
         <li>מפיקות ומפיקי תוצרי למידה</li>
+        <li>כל מי שעוסק בלמידה ורוצה ללמוד איך לעבוד עם <span class="latin">Claude</span> נכון</li>
       </ul>
       <p class="label" style="--c:var(--wing); margin-top:3mm">דרישות קדם</p>
       <p>חשבון <span class="latin">Claude Pro</span> בתשלום (20 דולר לחודש), שאינו כלול במחיר הסדנה. אין צורך בידע קודם בתכנות.</p>
@@ -138,28 +140,18 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 </section>
 
 <section>
-  <h2 style="--c:var(--clay)">מטרות הסדרה</h2>
-  <div class="goal"><small>מטרת על</small><p>הלומדים ישלבו את <span class="latin">Claude</span> באופן קבוע בתהליכי העבודה שלהם כמפתחי למידה.</p></div>
-  <p class="label" style="--c:var(--clay)">מטרות ביניים: בסיום הסדרה הלומדים יוכלו</p>
-  <ol class="goals">
-    <li>להסביר את אופן העבודה עם <span class="latin">Claude</span>, ולבחור את סביבת העבודה והמודל המתאימים למשימה.</li>
-    <li>לכתוב <span class="latin">Skill</span> לתהליך חוזר בפיתוח למידה.</li>
-    <li>להפיק לומדה קצרה בשיטת <span class="latin">vibe coding</span> עם <span class="latin">Claude</span>, שאפשר להעלות למערכת LMS.</li>
-    <li>להפיק סרטון למידה קצר באמצעות <span class="latin">Claude</span> וחיבורי MCP.</li>
-  </ol>
-</section>
-
-<section>
   <h2 style="--c:var(--graphite)">המנחה</h2>
   <div class="host">
     <img src="../assets/img/shahar.webp" alt="שחר עזר">
     <div>
       <p><b>שחר עזר</b>, מנהל תחום בינה מלאכותית וצוות פיתוח למידה ב־Gada-Lnet. מנחה וובינרים וסדנאות בנושאי כלי AI, בדגש על עבודה עם <span class="latin">Claude</span>, ומלווה ארגונים בתהליכי הטמעה. מאמין בהטמעה נכונה ומבוקרת של כלי בינה מלאכותית, כזו שיוצרת בעיקר סקרנות ולא פחד.</p>
+      <p><a class="li" href="https://www.linkedin.com/in/shahar-ezer-1466a0232/">לפרופיל של שחר ב־<span class="latin">LinkedIn</span></a></p>
     </div>
   </div>
 </section>
 
-<section class="page-break">
+<section>
+  <div class="keep">
   <h2 style="--c:var(--leaf)">תוכנית המפגשים</h2>
 
   <article class="session s1">
@@ -176,6 +168,8 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
         </ul>
       </div>
       <div class="session__side">
+        <p class="label">מטרת המפגש</p>
+        <p>המשתתפים יסבירו את אופן העבודה עם <span class="latin">Claude</span>, ויבחרו את סביבת העבודה והמודל המתאימים למשימה.</p>
         <p class="label">התנסות</p>
         <p>פותחים פרויקט לתוצר שאתם עובדים עליו עכשיו, עם הנחיות קבועות וחומרי רקע.</p>
         <p class="label">יוצאים עם</p>
@@ -183,6 +177,8 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
       </div>
     </div>
   </article>
+
+  </div>
 
   <article class="session s2">
     <div class="session__head"><span class="session__n">2</span><div><h3><span class="latin">Skills</span>: יום הפיתוח המקצועי</h3><p>מלמדים את <span class="latin">Claude</span> את שיטת העבודה שלכם</p></div></div>
@@ -198,6 +194,8 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
         </ul>
       </div>
       <div class="session__side">
+        <p class="label">מטרת המפגש</p>
+        <p>המשתתפים יכתבו <span class="latin">Skill</span> לתהליך חוזר בפיתוח למידה.</p>
         <p class="label">התנסות</p>
         <p>כל משתתף יוצר סט ראשון של <span class="latin">Skills</span> לפי הצורך שלו, מתוך שיחה שכבר עבדה, ובודק אותם.</p>
         <p class="label">יוצאים עם</p>
@@ -214,30 +212,37 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
         <ul class="dots">
           <li><span class="latin">Claude</span> מול כלי ההפקה: עבודה בדפדפן מול מערכות LMS, וסיוע בהפקה ב־<span class="latin">Storyline</span> וב־<span class="latin">Rise 360</span>.</li>
           <li><span class="latin">vibe coding</span>: מה זה, ואילו לומדות מתאים לבנות כך.</li>
-          <li>פיתוח לומדה קצרה ב־HTML עם <span class="latin">Claude</span>: מסכי תוכן, אינטראקציות, שאלות ומשוב.</li>
+          <li>שיטת העבודה: מהרעיון והתוכן, דרך אב־טיפוס ועד לומדה מוכנה, בסבבי עבודה קצרים עם <span class="latin">Claude</span>.</li>
+          <li>עיצוב לומדה בעזרת <span class="latin">Skills</span> מתאימים: שפה חזותית, מסכים ורכיבים אחידים.</li>
+          <li>מהעיצוב להפקה: פיתוח הלומדה ב־HTML עם מסכי תוכן, אינטראקציות, שאלות ומשוב.</li>
+          <li>ייצוא הלומדה כחבילת <span class="latin">SCORM</span> והעלאה למערכת LMS.</li>
         </ul>
       </div>
       <div class="session__side">
+        <p class="label">מטרת המפגש</p>
+        <p>המשתתפים יפיקו לומדה קצרה בשיטת <span class="latin">vibe coding</span> עם <span class="latin">Claude</span>, ויארזו אותה להעלאה למערכת LMS.</p>
         <p class="label">התנסות</p>
         <p>כל משתתף מפיק לומדה קצרה מהתוכן שהביא, לפי הצורך שלו.</p>
         <p class="label">יוצאים עם</p>
-        <p>לומדה קצרה שאפשר להעלות למערכת LMS.</p>
+        <p>לומדה קצרה ארוזה כחבילת <span class="latin">SCORM</span>, מוכנה להעלאה למערכת LMS.</p>
       </div>
     </div>
   </article>
 
   <article class="session s4">
-    <div class="session__head"><span class="session__n">4</span><div><h3><span class="latin">Claude</span> בהפקות וידאו: יום באולפן</h3><p>חיבורי MCP, עיצוב ועריכת וידאו</p></div></div>
+    <div class="session__head"><span class="session__n">4</span><div><h3><span class="latin">Claude</span> בהפקות וידאו: יום באולפן</h3><p>חיבורי MCP, Skills לעריכה, קריינות וכתוביות</p></div></div>
     <div class="session__body">
       <div class="session__main">
         <p class="label">מה לומדים</p>
         <ul class="dots">
           <li>חיבורי MCP: מה זה, ואיך מחברים ל־<span class="latin">Claude</span> כלים ליצירת תמונה, וידאו ועיצוב.</li>
-          <li>יכולות העיצוב של <span class="latin">Claude</span>: לוחות תכנון (סטוריבורד), מסכים וגרפיקה.</li>
+          <li>שימוש ב־<span class="latin">Skills</span> מתאימים שמשדרגים את <span class="latin">Claude</span> לעריכת וידאו, יצירת קריינות, כתוביות ואינפוגרפיקות.</li>
           <li><span class="latin">Claude Code</span> בהפקה: עריכת סרטון ברמה של עורך וידאו.</li>
         </ul>
       </div>
       <div class="session__side">
+        <p class="label">מטרת המפגש</p>
+        <p>המשתתפים יפיקו סרטון למידה קצר באמצעות <span class="latin">Claude</span>, חיבורי MCP ו־<span class="latin">Skills</span> מתאימים.</p>
         <p class="label">התנסות</p>
         <p>כל משתתף מפיק סרטון למידה קצר לפי הצורך שלו.</p>
         <p class="label">יוצאים עם</p>
@@ -248,19 +253,11 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 </section>
 
 <section style="margin-top:7mm">
-  <h2 style="--c:var(--sun)">מתודולוגיית הלמידה</h2>
-  <p>הסדרה בנויה כתוכנית קליטה של עובד חדש: כל מפגש הוא "יום" נוסף בעבודה המשותפת עם <span class="latin">Claude</span>. הלמידה מבוססת התנסות, וכל מפגש עובר באותו מסלול:</p>
-  <div class="method">
-    <div class="step"><i>01</i><b>הדגמה</b><p>המנחה מדגים על פרויקט אמיתי מצוות פיתוח למידה פעיל, כולל מה לא עבד.</p></div>
-    <div class="step"><i>02</i><b>התנסות</b><p>זמן מובנה בכל מפגש, על משימה מהעבודה של המשתתפים ולא על תרגיל גנרי.</p></div>
-    <div class="step"><i>03</i><b>בדיקה ושיתוף</b><p>בודקים את התוצרים מול הסטנדרט המקצועי, ומשתפים מה עבד ומה צריך לדייק.</p></div>
-    <div class="step"><i>04</i><b>יישום בין המפגשים</b><p>משימה קצרה לעבודה האמיתית, וליווי אישי עד המפגש הבא.</p></div>
-  </div>
-  <div class="two" style="margin-top:4mm">
+  <h2 style="--c:var(--sun)">למה דווקא הסדנה הזאת?</h2>
+  <div class="two">
     <div>
-      <p class="label" style="--c:#c9901c">מה מבדיל את הסדרה</p>
       <ul class="dots" style="--c:var(--sun)">
-        <li><b>נבנתה מתוך עבודה אמיתית:</b> מבוססת על הטמעה שבוצעה בפועל בצוות פיתוח למידה פעיל.</li>
+        <li><b>נבנתה מתוך עבודה אמיתית:</b> נשענת על ליווי תהליכי הטמעה והדרכה במגוון רחב של ארגונים.</li>
         <li><b>ממוקדת בפיתוח למידה:</b> לא בינה מלאכותית באופן כללי, אלא שלבי העבודה שלכם, ממטרות ופיצוח ועד לומדה וסרטון.</li>
         <li><b>עבודה על הצורך שלכם:</b> יוצאים מכל מפגש עם תוצר שאפשר להשתמש בו.</li>
         <li><b>קבוצה קטנה:</b> עד 10 משתתפים, וליווי אישי בין המפגשים.</li>
@@ -273,7 +270,7 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
         <li>ליווי אישי בין המפגשים</li>
         <li>הקלטות של כל המפגשים</li>
         <li>סט <span class="latin">Skills</span> מותאם למפתחי למידה</li>
-        <li>שיטת עבודה שכבר נבדקה בצוות פעיל, במקום חודשים של ניסוי וטעייה</li>
+        <li>שיטת עבודה שכבר נבדקה בארגונים, במקום חודשים של ניסוי וטעייה</li>
       </ul>
     </div>
   </div>

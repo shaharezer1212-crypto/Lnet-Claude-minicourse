@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>אני וקלוד</title>
+<style>
+  /* Layout: a full-screen pre-rendered diorama (1024x1536 stage) with layered, code-animated characters.
+     The interface floats above it: title and clock on top, skills at the bottom, cards in the middle.
+
+     Graphic language, used by every element:
+     - surfaces are warm cream "clay" cards with a thick dark-brown outline and a flat offset shadow (no blur, no gradients)
+     - one accent (clay orange) for actions and rewards; olive for secondary actions; red only for alerts
+     - shapes are pills and big-radius cards; things arrive with a small overshoot
+     - display type is Karantina (title, headlines); everything else is Rubik */
+  :root { --cream: #fdf0e2; --ink: #4a2c17; --ink-soft: #7a5a43; --card: #fff8ee; --accent: #e8703a; --accent-deep: #c9552a; --olive: #8c9a5b; --olive-deep: #6f7c45;
+          --ok: #5f9b4c; --alert: #e0503a; --lock: #d9c3a8; --shade: rgba(74, 44, 23, .22);
+          --font: "Rubik", "Arial Hebrew", "Heebo", system-ui, sans-serif; --display: "Karantina", "Rubik", "Arial Hebrew", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html, body { background: var(--cream); color: var(--ink); font-family: var(--font); }
+  body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  button { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  #view { position: fixed; inset: 0; overflow: hidden; direction: ltr; }
+  #stage { position: absolute; left: 0; top: 0; width: 1024px; height: 1536px; transform-origin: 0 0; }
+  #stage > *, #kitchen > *, #kitchenTop > * { position: absolute; }
+  #kitchenTop { left: 0; top: 0; width: 1024px; height: 1536px; pointer-events: none; }
+  /* the kitchen and everything that belongs to it; shown only while the scene plays */
+  #kitchen { left: 0; top: 0; width: 1024px; height: 1536px; background: url(kitchen.webp) 0 0 / 1024px 1536px no-repeat; }
+
+  /* opening screen: the key art fills a phone-shaped column; the start button is a real control laid over it */
+  #splash { position: fixed; inset: 0; background: #16323d; display: grid; place-items: center; overflow: hidden; }
+  #splashCol { position: relative; overflow: hidden; }
+  #splashArt { position: absolute; inset: 0; background: #1f4a58 url(splash.webp) 71% 50% / cover no-repeat; transform-origin: 50% 38%; animation: drift 9s ease-in-out infinite alternate; }
+  @keyframes drift { from { transform: scale(1); } to { transform: scale(1.045); } }
+  .mote { position: absolute; width: 1.1em; height: 1.1em; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 232, 170, .75), rgba(255, 232, 170, 0)); opacity: 0; animation: mote 7s linear infinite; pointer-events: none; }
+  @keyframes mote { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: .8; } 100% { transform: translate(2.5em, -9em); opacity: 0; } }
+  /* the start button is the painted button from the key art itself (cut out with soft edges), so it belongs to the picture */
+  #goStart { position: absolute; left: 50%; top: 62.7%; width: 69%; aspect-ratio: 720 / 190; margin: 0; padding: 0; border: 0; cursor: pointer; color: transparent; font-size: 1em; overflow: hidden;
+             background: url(startbtn.jpg) center / 100% 100% no-repeat;
+             -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
+             -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect;
+             transform: translate(-50%, -50%); animation: startpulse 1.3s ease-in-out infinite alternate; }
+  #goStart:active { animation: none; transform: translate(-50%, -50%) scale(.96); }
+  #goStart:focus-visible { outline: .15em solid #fff; outline-offset: -.6em; }
+  @keyframes startpulse { from { transform: translate(-50%, -50%) scale(1); } to { transform: translate(-50%, -50%) scale(1.05); } }
+
+  /* choose-your-character backdrop: a plain wall and a floor, nothing else */
+  #backdrop { position: fixed; inset: 0; background: linear-gradient(to bottom, #1f4a58 0, #24566a var(--floor, 72%), #c9853f var(--floor, 72%), #b06f2f 100%); }
+  #backdrop::after { content: ""; position: absolute; left: 0; right: 0; top: var(--floor, 72%); height: 6px; background: rgba(255, 220, 160, .35); }
+  #wipe { position: fixed; inset: 0; background: #16323d; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  #wipe.on { opacity: 1; pointer-events: auto; }
+  #stage { --phone-shape: polygon(712px 658px, 717px 648px, 730px 644px, 750px 643px, 770px 646px, 788px 649px, 800px 653px, 805px 660px, 806px 670px, 803px 680px, 799px 700px, 795px 720px, 792px 740px, 788px 760px, 784px 780px, 781px 798px, 689px 798px, 688px 780px, 692px 760px, 696px 740px, 700px 720px, 704px 700px, 708px 680px, 711px 664px);
+           --screen-shape: polygon(722px 661px, 725px 656.5px, 732px 654px, 748px 653.5px, 764px 656.5px, 780px 658.5px, 789px 660.5px, 794px 664px, 795.5px 670px, 793px 680px, 789px 700px, 785px 720px, 782px 740px, 778px 760px, 774px 780px, 772.5px 789px, 769px 796px, 713px 797px, 702px 794px, 698px 788px, 698px 780px, 702px 760px, 706px 740px, 710px 720px, 714px 700px, 718px 680px, 721px 664px); }
+
+  /* brand marks placed on blank surfaces of the render */
+  #mugMark { left: 838px; top: 764px; width: 40px; height: 44px; fill: #8a4f22; opacity: .78; }
+  #frameMark { left: 851px; top: 538px; width: 88px; height: 30px; fill: #6b3f1f; opacity: .85; transform: skewY(10.5deg); }
+
+  /* The phone is lifted out of the render as one unit (case + live screen), so it can vibrate as a whole.
+     #phonePatch repaints what is behind it, so nothing of the still phone shows when the unit moves. */
+  #phonePatch { inset: 0; clip-path: var(--phone-shape); background: linear-gradient(to right, #eeb583 0, #eeb583 788px, #c98d5b 802px); }
+  #phone { will-change: transform; }
+  #phoneImg { position: absolute; inset: 0; background: url(kitchen.webp) no-repeat; background-size: 1024px 1536px; }
+  #stage.ringing #phone { animation: buzz .085s linear infinite alternate; }
+  @keyframes buzz { from { transform: rotate(-1.7deg) translateY(-1px); } to { transform: rotate(1.7deg) translateY(1px); } }
+  #pscreen { position: absolute; inset: 0; background: transparent; }
+  #pscreen.ring { animation: pring .45s ease-in-out infinite alternate; }
+  #pscreen.solved { background: #fff6e6; }
+  @keyframes pring { from { background: #5a3a22; } to { background: #ffb654; } }
+  #pin { position: absolute; left: 42px; top: 24px; width: 68px; height: 134px; transform-origin: 0 0; transform: skewX(-10.6deg); }
+  #pin .row { position: absolute; left: 9px; right: 7px; height: 20px; border-radius: 7px; background: #f1dcc0; opacity: 0; transform: translateX(18px); transition: opacity .3s, transform .3s; }
+  #pin .row::before { content: ""; position: absolute; left: 4px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--ok); }
+  #pin .row::after { content: ""; position: absolute; left: 21px; right: 6px; top: 8px; height: 5px; border-radius: 3px; background: #c9ad8c; }
+  #pscreen.solved #pin .row { opacity: 1; transform: none; }
+  #pin .row:nth-child(1) { top: 26px; } #pin .row:nth-child(2) { top: 56px; transition-delay: .12s; } #pin .row:nth-child(3) { top: 86px; transition-delay: .24s; }
+  #bell { position: absolute; left: 47px; top: 64px; width: 46px; height: 46px; fill: #4a2c17; opacity: 0; transform: skewX(-10.6deg); }
+  #stage.ringing #bell { opacity: .9; }
+  .rl { left: 746px; top: 726px; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .rl i { position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; box-sizing: border-box; border-radius: 50%; border: 9px solid transparent; }
+  .rl.l i { border-left-color: var(--accent); } .rl.r i { border-right-color: var(--accent); }
+  #stage.ringing .rl { animation: rl 1.1s ease-out infinite; }
+  #stage.ringing .rl.d2 { animation-delay: .36s; } #stage.ringing .rl.d3 { animation-delay: .72s; }
+  @keyframes rl { 0% { transform: rotate(-10deg) scale(.55); opacity: 0; } 20% { opacity: 1; } 100% { transform: rotate(-10deg) scale(1.25); opacity: 0; } }
+  #badge { left: 776px; top: 622px; min-width: 50px; height: 50px; padding: 0 8px; box-sizing: border-box; border-radius: 25px; background: var(--alert); color: #fff;
+           font: 800 30px/50px var(--font); text-align: center; box-shadow: 0 4px 0 rgba(74, 44, 23, .3); transform: scale(0); }
+  #badge.pop { animation: pop .22s ease-out; transform: scale(1); }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+  #phoneHit { left: 660px; top: 600px; width: 180px; height: 250px; cursor: pointer; }
+  #halo { left: 746px; top: 726px; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #halo i { position: absolute; left: -125px; top: -125px; width: 250px; height: 250px; box-sizing: border-box; border-radius: 50%; border: 8px dashed var(--accent);
+            background: rgba(232, 112, 58, .12); animation: halo 1.2s ease-in-out infinite alternate; }
+  @keyframes halo { from { transform: scale(.9) rotate(0deg); } to { transform: scale(1.08) rotate(25deg); } }
+
+  /* scene 2: the office. The monitor's screen is a live layer over the picture. */
+  #office { left: 0; top: 0; width: 1024px; height: 1536px; background: url(office.webp) 0 0 / 1024px 1536px no-repeat; }
+  #office > * { position: absolute; }
+  #office.s3 { background-image: url(office3.webp); }   /* scene 3: another corner of the same office */
+  #office.s3 #socket { display: none; }
+  #monGlow { left: 711px; top: 752px; width: 229px; height: 151px; clip-path: polygon(7px 0, 229px 10px, 223px 151px, 0 139px); }
+  #office.calling #monGlow { animation: mring .5s ease-in-out infinite alternate; }
+  @keyframes mring { from { background: rgba(255, 182, 84, 0); } to { background: rgba(255, 182, 84, .9); } }
+  #monGlow.solved { background: #fff6e6; }
+  #monIcon { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: var(--alert); color: #fff; font: 800 56px/76px var(--font); text-align: center; opacity: 0; transform: skewY(2.5deg); }
+  #monIcon svg { position: absolute; left: 14px; top: 14px; width: 48px; height: 48px; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  #office.calling #monIcon { opacity: 1; animation: pop .5s ease-out infinite alternate; }
+  #monTiles { position: absolute; left: 26px; top: 20px; width: 180px; height: 114px; display: grid; grid-template-columns: repeat(3, 52px); grid-auto-rows: 52px; gap: 10px 12px; transform: skewY(2.5deg); }
+  #monTiles i { background: url(icons.webp) 0 0 / 600% 100% no-repeat; opacity: 0; transform: scale(.3); transition: opacity .25s, transform .35s cubic-bezier(.3, 1.6, .5, 1); }
+  #monGlow.solved #monTiles i { opacity: 1; transform: none; }
+  #monTiles i:nth-child(2) { transition-delay: .08s; } #monTiles i:nth-child(3) { transition-delay: .16s; } #monTiles i:nth-child(4) { transition-delay: .24s; } #monTiles i:nth-child(5) { transition-delay: .32s; } #monTiles i:nth-child(6) { transition-delay: .4s; }
+  .ml { left: 826px; top: 827px; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  .ml i { position: absolute; left: -190px; top: -190px; width: 380px; height: 380px; box-sizing: border-box; border-radius: 50%; border: 9px solid transparent; }
+  .ml.l i { border-left-color: var(--accent); } .ml.r i { border-right-color: var(--accent); }
+  #office.calling .ml { animation: rl 1.1s ease-out infinite; }
+  #office.calling .ml.d2 { animation-delay: .45s; }
+  #socket { left: 672px; top: 826px; width: 34px; height: 50px; border-radius: 10px; background: #5b5257; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .22); }
+  #socket::before, #socket::after { content: ""; position: absolute; left: 12px; width: 16px; height: 8px; border-radius: 3px; background: #2c2629; }
+  #socket::before { top: 12px; } #socket::after { top: 30px; }
+  /* the cable: one rope path drawn four times (shadow, body, shine, travelling pulse), and a plug that follows its end */
+  #cable { left: 0; top: 0; pointer-events: none; overflow: visible; }
+  #cable path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #cabA { stroke: rgba(60, 30, 10, .22); stroke-width: 15; transform: translateY(6px); }
+  #cabB { stroke: #5b4b8f; stroke-width: 11; }
+  #cabC { stroke: #9486c8; stroke-width: 3; transform: translateY(-2.5px); }
+  #cabP { stroke: #ffd76a; stroke-width: 7; stroke-dasharray: 70 3000; opacity: 0; }
+  /* the grown Claude of scene 2: two whole images (asking / celebrating), moved as one piece */
+  #begSh { left: 0; top: 0; width: 190px; height: 50px; margin: -25px 0 0 -95px; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+           background: radial-gradient(closest-side, rgba(84, 42, 10, .55), rgba(84, 42, 10, .3) 55%, rgba(84, 42, 10, 0)); }
+  #beg { left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; transform-origin: 0 0; }
+  #beg img { position: absolute; max-width: none; }
+  #begA { left: -195px; top: -527px; width: 416px; height: 530px; } #begB { left: -172px; top: -526px; width: 338px; height: 529px; opacity: 0; }
+  #plug { left: 0; top: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+  #plug i { position: absolute; left: -10px; top: -25px; width: 60px; height: 50px; box-sizing: border-box; border-radius: 15px; background: #f6ead8; border: 6px solid #5b4b8f; box-shadow: inset 0 -7px 0 rgba(0, 0, 0, .12); }
+  #plug i::before, #plug i::after { content: ""; position: absolute; left: 100%; margin-left: 5px; width: 20px; height: 8px; border-radius: 0 4px 4px 0; background: #a9a2b3; }
+  #plug i::before { top: 6px; } #plug i::after { bottom: 6px; }
+  #plugHit { left: 0; top: 0; width: 170px; height: 170px; margin: -85px 0 0 -85px; border-radius: 50%; touch-action: none; cursor: grab; }
+  #monHit { left: 690px; top: 715px; width: 285px; height: 250px; cursor: pointer; }
+
+  /* small hint bubbles that appear only after a few idle seconds */
+  .tip { padding: 12px 26px 14px; background: var(--card); border: 5px solid var(--ink); border-radius: 36px; font: 800 40px/1.2 var(--font); color: var(--ink); white-space: nowrap; direction: rtl;
+         box-shadow: 0 8px 0 var(--shade); opacity: 0; transform: scale(.5); transition: opacity .22s, transform .3s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+  .tip::after { content: ""; position: absolute; bottom: -17px; width: 24px; height: 24px; background: var(--card); border: solid var(--ink); border-width: 0 5px 5px 0; transform: rotate(45deg); }
+  .tip.tr::after { right: 46px; } .tip.tl::after { left: 46px; }
+  .tip.on { opacity: 1; transform: none; animation: tipbob 1.1s ease-in-out .3s infinite alternate; }
+  @keyframes tipbob { from { transform: translateY(0); } to { transform: translateY(-9px); } }
+  #tipPhone { right: 236px; top: 520px; transform-origin: 85% 120%; }
+  #tipCrit { transform-origin: 50% 120%; }
+
+  /* the humans: one image each, cut into parts, scaled as a whole */
+  #chars { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  .hshadow { position: absolute; width: 260px; height: 76px; margin: -38px 0 0 -130px; border-radius: 50%;
+             background: radial-gradient(closest-side, rgba(84, 42, 10, .55), rgba(84, 42, 10, .3) 55%, rgba(84, 42, 10, 0)); will-change: transform, opacity; }
+  .hring { position: absolute; width: 300px; height: 96px; margin: -48px 0 0 -150px; box-sizing: border-box; border-radius: 50%; border: 9px solid var(--accent); background: rgba(232, 112, 58, .18);
+           opacity: 0; transform: scale(.6); transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .hring.on { opacity: 1; transform: none; }
+  .human { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; will-change: transform, opacity; }
+  .human.dim { filter: grayscale(1) brightness(.9); }   /* the one that is not chosen */
+  h1.ask.pop { animation: pop .25s ease-out; }
+  .human .hb, .human .hu { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .human .p { position: absolute; background-image: var(--img); background-repeat: no-repeat; will-change: transform; }
+  .human .blink { background-image: var(--img2); opacity: 0; }
+  .hhit { position: absolute; width: 230px; height: 560px; margin: -545px 0 0 -115px; cursor: pointer; pointer-events: auto; }
+
+  /* the creature */
+  #slot { pointer-events: none; }
+  #heldLayer { left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+  #crit { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; pointer-events: auto; cursor: grab; touch-action: none; opacity: 0; }
+  #critIn { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+  .c { position: absolute; background-image: url(claude.webp); background-repeat: no-repeat; will-change: transform; }
+  #cBody { position: absolute; will-change: transform; }
+  .cf { position: absolute; inset: 0; background-repeat: no-repeat; opacity: 0; }
+  #cmark { position: absolute; fill: #fff1df; opacity: .92; }
+  #critPad { position: absolute; }
+  .bit { width: 18px; height: 18px; border-radius: 50%; will-change: transform, opacity; pointer-events: none; }
+
+  /* ---- interface (RTL), sized from the stage width through font-size ---- */
+  #ui { position: fixed; top: 0; bottom: 0; pointer-events: none; direction: rtl; }
+  .top { position: absolute; left: 0; right: 0; top: .6em; padding: 0 .9em; text-align: center; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: .6em; padding: 0 1em; text-align: center; }
+  /* a hidden screen is simply not rendered: screen changes happen behind the full-screen fade, so no cross-fade is needed */
+
+  /* the game title: small label over a big display word */
+  .logo { display: inline-block; line-height: 1; transform: rotate(-2deg); }
+  .logo small { display: inline-block; font: 700 .8em/1 var(--font); color: #fff; background: var(--ink); border-radius: 1em; padding: .22em .8em .26em; }
+  .logo b { display: block; font: 700 3.5em/.9 var(--display); color: var(--accent); letter-spacing: .01em; margin-top: .06em;
+            text-shadow: .045em .045em 0 var(--ink), -.02em -.02em 0 var(--ink), .02em -.02em 0 var(--ink), -.02em .02em 0 var(--ink); }
+  .logo.sm small { font-size: .62em; } .logo.sm b { font-size: 2.1em; }
+  .lead { margin: .5em auto 0; max-width: 19em; font-size: 1em; line-height: 1.4; color: var(--ink-soft); text-wrap: balance; }
+  h1.ask { width: 17.5em; max-width: 94%; aspect-ratio: 680 / 91; margin: .35em auto 0; background: url(title-f.webp) center / contain no-repeat; color: transparent; font-size: 1em; overflow: hidden; }
+  h1.ask.m { background-image: url(title-m.webp); }
+  .pre { font-size: .9em; font-weight: 800; color: #ffb654; }
+  #scPick .lead { color: #d7e6ea; }
+  #hlogo { height: 5.67em; width: auto; display: inline-block; vertical-align: top; margin-top: -.5em; }
+  .fine { margin: .55em 0 0; font-size: .78em; color: var(--ink-soft); }
+
+  /* Buttons are painted images with the lettering already on them; the real text stays in the markup for screen readers. */
+  .btn { display: inline-block; height: 3em; aspect-ratio: var(--ar, 4.1); padding: 0; border: 0; cursor: pointer; pointer-events: auto; overflow: hidden;
+         background: var(--art) center / 100% 100% no-repeat; color: transparent; font-size: 1em; white-space: nowrap; transition: transform .08s; }
+  .btn:active { transform: scale(.95); }
+  .btn:focus-visible { outline: .14em solid var(--ink); outline-offset: .1em; border-radius: 2em; }
+  #go1, #go1b { --art: url(btn-go.webp); --ar: 4.1; } #go2, #go2b { --art: url(btn-next.webp); --ar: 4.07; }
+  #goPlay { --art: url(btn-work.webp); --ar: 4.29; height: 3.3em; } #goRandom { --art: url(btn-random.webp); --ar: 4.1; height: 2.7em; }
+  .row { display: flex; justify-content: center; align-items: center; gap: .6em; flex-wrap: wrap; }
+
+  /* the clock sits under the title; it pops in, and leaves by shrinking away */
+  /* scene 2 opens with a message from the manager, like a phone notification dropping in from the top */
+  #toast { position: absolute; left: 50%; top: 6.3em; width: 21.5em; max-width: none; height: auto; margin-left: -10.75em; opacity: 0; transform: translateY(-2.2em) scale(.9);
+           transition: opacity .25s, transform .4s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; z-index: 3; filter: drop-shadow(0 .3em .5em rgba(74, 44, 23, .25)); }
+  #toast.on { opacity: 1; transform: none; }
+  #clock { position: absolute; left: 50%; top: 3.4em; margin-left: -3.6em; width: 7.2em; aspect-ratio: 492 / 199; font-size: 1.75em; background: url(ui-clock.webp) center / 100% 100% no-repeat; direction: ltr;
+           opacity: 0; transform: scale(0); transition: transform .34s cubic-bezier(.6, -.4, .75, .2), opacity .01s linear .34s; pointer-events: none; }
+  #clock.show { opacity: 1; transform: none; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .01s; }
+  #clock svg { display: none; }
+  #clockT { position: absolute; left: 30%; right: 5%; top: 40%; bottom: 10%; display: flex; align-items: center; justify-content: center; gap: .07em; font-size: .92em; }
+  .dg { display: block; flex: none; height: 1em; background: url(ui-digits.webp) no-repeat; background-size: auto 100%; }
+  #skills { position: relative; display: inline-block; width: 12em; aspect-ratio: 454 / 170; background: url(ui-tray3.webp) center / 100% 100% no-repeat; }
+  .slot { position: absolute; top: 49%; width: 21.3%; aspect-ratio: 1; transform: translate(-50%, -50%); background: url(ui-lock.webp) center / contain no-repeat; opacity: .5; }
+  .slot[data-n="1"] { left: 79.1%; } .slot[data-n="2"] { left: 50.2%; } .slot[data-n="3"] { left: 21.4%; }
+  .slot.on { opacity: 1; width: 24.5%; animation: unlock .6s cubic-bezier(.3, 1.6, .5, 1); }
+  .slot.on[data-n="1"] { background-image: url(ui-skill-1.webp); } .slot.on[data-n="2"] { background-image: url(ui-skill-2.webp); }
+  .slot.on[data-n="3"] { background-image: url(ui-skill-4.webp); } .slot.on[data-n="4"] { background-image: url(ui-skill-4.webp); }
+  @keyframes unlock { 0% { transform: translate(-50%, -50%) scale(.3) rotate(-40deg); } 100% { transform: translate(-50%, -50%); } }
+
+  #dim { position: fixed; inset: 0; background: rgba(74, 44, 23, .38); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  body.card #dim { opacity: 1; pointer-events: auto; }
+  .cardw { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: grid; place-items: center; padding: 1.2em; pointer-events: none; }
+  .gcard { width: 100%; max-width: 21em; box-sizing: border-box; padding: 1.3em 1.2em 1.4em; text-align: center; pointer-events: auto;
+           background: #faeee2; border: .5em solid #f3cba1; border-radius: 2em; box-shadow: 0 .35em 1em rgba(74, 44, 23, .22); animation: cardin .38s cubic-bezier(.3, 1.5, .5, 1); }
+  @keyframes cardin { from { transform: translateY(1.5em) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  .gcard h2 { margin: .1em 0 .2em; font: 700 2.2em/1 var(--display); text-wrap: balance; }
+  .gcard p { margin: 0 0 .5em; font-size: 1em; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
+  .gcard p.do { color: var(--ink); font-weight: 700; font-size: 1.25em; line-height: 1.3; margin-bottom: .7em; }
+  .ribbon { position: relative; z-index: 1; width: 12.5em; aspect-ratio: 500 / 130; margin: .2em auto .5em; background: url(ui-ribbon.webp) center / 100% 100% no-repeat; color: transparent; overflow: hidden; }
+  .eyebrow { display: inline-block; font-size: .8em; font-weight: 700; color: #fff; background: var(--accent); border-radius: 1em; padding: .12em .8em; margin-bottom: .5em; }
+  /* popup 1: the phone in the corner, and the notifications that burst out of it one after another */
+  .gcard.big { max-width: 25.5em; padding: 1em .55em .7em; }
+  #card1 { padding: .45em; }
+  .story { min-height: 5.9em; margin: 0 .5em .35em !important; color: var(--ink) !important; font-weight: 500; }
+  .story, .after { opacity: 0; transform: translateY(.4em); transition: opacity .45s, transform .45s; }
+  .after { transition-delay: .15s; margin-bottom: .5em; }
+  .ready .story, .ready .after { opacity: 1; transform: none; }
+  /* the phone stands in the middle; notifications land around it, three on one side and two on the other */
+  .pstage { position: relative; height: 18.5em; direction: ltr; }
+  .pphone { position: absolute; left: 50%; top: 50%; width: 38%; height: auto; margin: -16.5% 0 0 -19%; transform-origin: 50% 90%; }
+  .pstage.go .pphone { animation: pbuzz .09s linear 26 alternate; }
+  @keyframes pbuzz { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+  .pn { position: absolute; width: 50%; height: auto; opacity: 0; will-change: transform, opacity; }
+  /* scene 2 popups: the product tiles (placeholders until the painted ones arrive) */
+  .gcard p.story2 { color: var(--ink); font-weight: 500; margin: 0 .4em .15em; }
+  .gcard p.ask2 { color: var(--ink); font-weight: 800; font-size: 1.15em; margin: 0 .4em .3em; }
+  .tiles { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: .9em .3em; margin: .7em .2em .8em; direction: rtl; }
+  .tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15em; color: var(--ink); }
+  .tile .ico { width: 5.4em; height: 5.4em; background: url(icons.webp) 0 0 / 600% 100% no-repeat; transition: filter .3s, opacity .3s; }
+  .tile b { font-size: .82em; font-weight: 800; line-height: 1.1; text-align: center; }
+  .tile.lock .ico { filter: grayscale(1); opacity: .7; }
+  .tile.lock b { opacity: .55; }
+  /* the padlock: 14 frames in one strip; frame 0 is the closed lock, the rest is it shaking open */
+  .tile .lk { position: absolute; right: .1em; top: -.9em; width: 3em; height: 3em; background: url(lock.webp) 0 0 / 1400% 100% no-repeat; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .tile.lock .lk, .tile.opening .lk { opacity: 1; }
+  .tile.live { cursor: pointer; animation: tpulse .7s ease-in-out infinite alternate; }
+  @keyframes tpulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+  .tile.pop { animation: pop .3s ease-out; }
+  .tile.no { animation: tno .3s linear; }
+  @keyframes tno { 25% { transform: translateX(-.25em); } 75% { transform: translateX(.25em); } }
+  /* what stands in the way of each locked product: a bubble that pops over the tile you tapped */
+  .tbub { position: absolute; z-index: 2; width: 11.5em; margin-left: -5.75em; padding: .45em .7em .5em; background: #fff; border: .16em solid var(--ink); border-radius: 1em; font-weight: 700; font-size: .92em; line-height: 1.25; color: var(--ink);
+          box-shadow: 0 .2em 0 var(--shade); text-align: center; opacity: 0; transform: translateY(-100%) scale(.5); transform-origin: 50% 100%; transition: opacity .18s, transform .28s cubic-bezier(.3, 1.6, .5, 1); pointer-events: none; }
+  .tbub.on { opacity: 1; transform: translateY(-100%) scale(1); }
+  .evowrap { position: relative; z-index: 2; }
+  #tilesB { transition: opacity .45s; } #tilesB.dimmed { opacity: .32; }
+  #evo2 { position: absolute; left: 50%; bottom: -1.9em; width: 14.85em; height: 17.82em; margin: 0 0 0 -7.42em; background: url(evo2.webp) 0 0 / 600% 500% no-repeat; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  #evo2.on { opacity: 1; }
+  .say { display: inline-block; margin: 0 auto .6em; padding: .3em .95em .4em; background: #fff; border: .16em solid var(--ink); border-radius: 1.3em; font-weight: 800; font-size: 1.2em; color: var(--ink);
+         box-shadow: 0 .2em 0 var(--shade); opacity: 0; transform: scale(.5); transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .said .say { opacity: 1; transform: none; }
+  /* skill popup: Claude evolving, 30 keyed frames in a 6x5 sheet, stepped from JS */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hero { position: relative; z-index: 0; width: 12em; height: 12em; margin: -5.6em auto -1em; background: url(evo.webp) 0 0 / 600% 500% no-repeat; pointer-events: none; }
+
+  @keyframes bob { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-.35em) rotate(3deg); } }
+  .skill { display: inline-flex; align-items: center; gap: .45em; background: rgba(255, 255, 255, .45); border-radius: 2em; padding: .15em .9em .15em .2em; margin-bottom: .6em; font-weight: 800; font-size: 1.15em; }
+  .skill i { width: 2.4em; height: 2.4em; background: url(ui-skill-1.webp) center / contain no-repeat; }
+  #card2b .skill i { background-image: url(ui-skill-2.webp); } #card2b .skill svg { display: none; }
+  .skill svg { display: none; width: 1.05em; height: 1.05em; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+
+  /* ---- scene 3: the teaser. The monitor plays it; the cassette is dragged into Claude. ---- */
+  #monTeaser { position: absolute; inset: 0; opacity: 0; overflow: hidden; background: #1b1430; transition: opacity .4s; }
+  #monGlow.teaser { background: #1b1430; }
+  #monGlow.teaser #monTeaser { opacity: 1; }
+  #monTeaser .tz { position: absolute; inset: 0; transform: skewY(2.5deg); }
+  #monTeaser .sky { position: absolute; inset: -40%; background: radial-gradient(circle at 30% 40%, rgba(232, 112, 58, .85), transparent 38%), radial-gradient(circle at 72% 62%, rgba(111, 143, 184, .8), transparent 40%), radial-gradient(circle at 50% 90%, rgba(242, 193, 78, .6), transparent 35%); animation: tzsky 3s linear infinite; }
+  @keyframes tzsky { to { transform: rotate(360deg); } }
+  #monTeaser .bar { position: absolute; left: 0; right: 0; height: 16px; background: #000; z-index: 2; }
+  #monTeaser .bar.t { top: 0; } #monTeaser .bar.b { bottom: 0; }
+  #monTeaser .rec { position: absolute; left: 10px; top: 22px; z-index: 3; font: 800 12px/1 var(--font); color: #fff; direction: ltr; }
+  #monTeaser .rec::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: #ff3b30; vertical-align: -1px; animation: tzrec .8s steps(2) infinite; }
+  @keyframes tzrec { 50% { opacity: 0; } }
+  #monTeaser .w { position: absolute; left: 0; right: 0; top: 50%; z-index: 3; text-align: center; color: #fff; font: 700 36px/1 var(--display); text-shadow: 3px 3px 0 var(--accent-deep); direction: rtl; opacity: 0; transform: translateY(-50%) scale(.6); }
+  #monGlow.teaser .w1 { animation: tzw 3.6s ease-out .2s infinite; } #monGlow.teaser .w2 { animation: tzw 3.6s ease-out 1.4s infinite; } #monGlow.teaser .w3 { animation: tzw 3.6s ease-out 2.6s infinite; }
+  @keyframes tzw { 0% { opacity: 0; transform: translateY(-50%) scale(1.8); } 8% { opacity: 1; transform: translateY(-50%) scale(1); } 28% { opacity: 1; transform: translateY(-50%) scale(.94); } 33%, 100% { opacity: 0; transform: translateY(-50%) scale(.6); } }
+  #monTeaser .prog { position: absolute; left: 8px; bottom: 22px; height: 4px; width: 0; border-radius: 2px; background: #ffd76a; z-index: 3; }
+  #monGlow.teaser .prog { animation: tzprog 3.6s linear infinite; }
+  @keyframes tzprog { to { width: calc(100% - 16px); } }
+  /* the video cassette Claude holds in scene 3; it lives inside his rig (half-scale image units) */
+  #ctape { position: absolute; left: 400px; top: 300px; width: 0; height: 0; display: none; transform: rotate(-14deg); }
+  #crit.vid #ctape { display: block; }
+  #ctape i { position: absolute; left: -92px; top: -56px; width: 184px; height: 112px; box-sizing: border-box; border-radius: 12px; background: #2e2629; border: 7px solid var(--ink); box-shadow: 0 9px 0 rgba(74, 44, 23, .3); }
+  #ctape i::before { content: ""; position: absolute; left: 22px; right: 22px; top: 36px; height: 34px; border-radius: 17px; background: #6b5f63; box-shadow: inset 0 0 0 5px #4a4044; }
+  #ctape i::after { content: ""; position: absolute; left: 34px; top: 43px; width: 20px; height: 20px; border-radius: 50%; background: #fff3e0; box-shadow: 74px 0 0 #fff3e0; }
+  #ctape b { position: absolute; left: 12px; right: 12px; top: 6px; height: 24px; border-radius: 5px; background: var(--accent); color: #fff; font: 800 16px/24px var(--font); text-align: center; direction: rtl; }
+  /* scene 3 toast: a calendar reminder dropping in from the top */
+  #toast3 { position: absolute; left: 50%; top: 6.6em; width: 19em; margin-left: -9.5em; box-sizing: border-box; display: flex; gap: .6em; align-items: center; padding: .6em .8em; background: #fff; border: .16em solid var(--ink); border-radius: 1.1em; box-shadow: 0 .25em 0 var(--shade);
+            text-align: right; opacity: 0; transform: translateY(-2.2em) scale(.9); transition: opacity .25s, transform .4s cubic-bezier(.3, 1.5, .5, 1); pointer-events: none; z-index: 3; }
+  #toast3.on { opacity: 1; transform: none; }
+  #toast3 .ic { flex: none; width: 2.6em; height: 2.6em; border-radius: .7em; background: var(--alert); color: #fff; display: grid; place-items: center; font: 800 1.15em/1 var(--font); }
+  #toast3 small { display: block; font-size: .72em; font-weight: 700; color: var(--ink-soft); }
+  #toast3 span { display: block; font-size: .92em; font-weight: 700; line-height: 1.3; color: var(--ink); }
+  /* popup: the editors' quotes */
+  .quotes { display: grid; gap: .45em; margin: .6em .3em .7em; }
+  .qt { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .1em .6em; padding: .5em .8em; background: #fff; border: .13em solid #e6cfb4; border-radius: .9em; text-align: right;
+        opacity: 0; transform: translateX(-1.5em) rotate(-1deg); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.5, .5, 1); }
+  .qt.in { opacity: 1; transform: none; }
+  .qt .qn { font-weight: 800; font-size: .95em; color: var(--ink); }
+  .qt .qd { grid-column: 1; font-size: .78em; color: var(--ink-soft); }
+  .qt .qp { grid-column: 2; grid-row: 1 / span 2; font-size: 1.25em; font-weight: 800; color: var(--ink); direction: rtl; white-space: nowrap; }
+  .qt .stamp { position: absolute; left: 44%; top: 50%; padding: .05em .5em .1em; border: .14em solid var(--alert); border-radius: .4em; color: var(--alert); font: 700 1.5em/1 var(--display); text-decoration: none;
+               opacity: 0; transform: translateY(-50%) rotate(-12deg) scale(2.2); transition: opacity .12s, transform .25s cubic-bezier(.3, 1.6, .5, 1); background: rgba(255, 255, 255, .7); }
+  .qt.stamped .stamp { opacity: 1; transform: translateY(-50%) rotate(-12deg) scale(1); }
+  #card1cbox .say { font-size: 1.1em; }
+  #card1cbox.said .say { opacity: 1; transform: none; }
+  #card1cbox .story, #card1cbox .after { opacity: 1; transform: none; }
+  #card1cbox .after { opacity: 0; transform: translateY(.4em); }
+  #card1cbox.ready .after { opacity: 1; transform: none; }
+  #go1c { --art: url(btn-go.webp); --ar: 4.1; } #go2c { --art: url(btn-next.webp); --ar: 4.07; }
+  #card2c .skill i { background-image: url(ui-skill-4.webp); } #card2c .skill svg { display: none; }
+  /* the closing ad */
+  .gcard.ad { max-width: 23em; padding: 1.1em 1.2em 1.1em; }
+  .ad .kick { display: inline-block; font-size: .78em; font-weight: 800; color: #fff; background: var(--ink); border-radius: 1em; padding: .18em .85em .22em; }
+  .ad h2 { font-size: 2.3em; line-height: .95; margin: .3em 0 .2em; color: var(--accent); text-shadow: .03em .03em 0 var(--ink); }
+  .ad .sub { color: var(--ink); font-weight: 500; }
+  .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: .35em; margin: .2em 0 .75em; }
+  .facts span { font-size: .8em; font-weight: 700; color: var(--ink); background: #fff; border: .12em solid #f3cba1; border-radius: 1em; padding: .2em .7em; }
+  .ad .four { display: flex; align-items: center; gap: .6em; margin: 0 0 .8em; padding: .5em .7em; background: rgba(255, 255, 255, .6); border-radius: 1em; text-align: right; font-size: .9em; font-weight: 700; color: var(--ink); }
+  .ad .four i { flex: none; width: 2.4em; height: 2.4em; background: url(ui-lock.webp) center / contain no-repeat; }
+  .cta { display: block; box-sizing: border-box; width: 100%; margin: 0 0 .5em; padding: .62em 1em .7em; border: .14em solid var(--ink); border-radius: 2em; background: var(--accent); color: #fff; font-weight: 800; font-size: 1.12em; line-height: 1.2;
+         text-decoration: none; box-shadow: 0 .22em 0 var(--ink); pointer-events: auto; transition: transform .08s; }
+  .cta:active { transform: translateY(.15em); box-shadow: 0 .07em 0 var(--ink); }
+  .cta:focus-visible { outline: .14em solid var(--ink); outline-offset: .15em; }
+  .cta.wa { display: flex; align-items: center; justify-content: center; gap: .45em; background: #25a35a; }
+  .cta.wa svg { width: 1.2em; height: 1.2em; fill: #fff; }
+
+  #gada { position: absolute; right: .7em; top: 1.1em; width: 4.3em; height: auto; fill: currentColor; pointer-events: none; }
+  #dbg { position: fixed; left: 8px; bottom: 8px; direction: ltr; font: 12px/1.4 ui-monospace, monospace; color: var(--ink); background: rgba(255, 255, 255, .75); padding: 6px 8px; border-radius: 6px; white-space: pre; }
+  @media (prefers-reduced-motion: reduce) { #halo i, .tip.on { animation: none; } }
+</style>
+</head>
+<body>
+<div id="backdrop" hidden></div>
+<div id="view">
+<div id="stage">
+  <div id="kitchen" hidden>
+  <svg id="mugMark" viewBox="0 0 91 101" aria-hidden="true"><path id="gadaIcon" fill-rule="evenodd" d=""/></svg>
+  <svg id="frameMark" viewBox="0 0 305.101 101.385" aria-hidden="true"><path id="gadaFull" fill-rule="evenodd" d=""/></svg>
+  <div id="phonePatch"></div>
+  <div id="phone">
+    <div id="phoneImg"></div>
+    <div id="pscreen"><div id="pin"><div class="row"></div><div class="row"></div><div class="row"></div></div></div>
+    <svg id="bell" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a1.6 1.6 0 0 1 1.6 1.6v.5a6 6 0 0 1 4.4 5.8v3.7l1.7 2.6a.9.9 0 0 1-.8 1.4H5.1a.9.9 0 0 1-.8-1.4L6 14.1v-3.7a6 6 0 0 1 4.4-5.8v-.5A1.6 1.6 0 0 1 12 2.5Zm-2.3 17h4.6a2.3 2.3 0 0 1-4.6 0Z"/></svg>
+  </div>
+  <div class="rl l"><i></i></div><div class="rl r"><i></i></div>
+  <div class="rl l d2"><i></i></div><div class="rl r d2"><i></i></div>
+  <div class="rl l d3"><i></i></div><div class="rl r d3"><i></i></div>
+  <div id="badge">1</div>
+  </div>
+  <div id="office" hidden>
+    <div id="monGlow"><div id="monTiles"><i style="--c:#e8703a"></i><i style="--c:#6f8fb8"></i><i style="--c:#9a6fc0"></i><i style="--c:#58a66b"></i><i style="--c:#e2a13a"></i><i style="--c:#d9607a"></i></div><div id="monTeaser"><div class="tz"><div class="sky"></div><div class="bar t"></div><div class="bar b"></div><div class="rec">REC</div><div class="w w1">הכנס השנתי</div><div class="w w2">בקרוב</div><div class="w w3">אל תפספסו!</div><div class="prog"></div></div></div><div id="monIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17zM3.5 7l8.5 6.5L20.5 7"/></svg></div></div>
+    <div id="socket"></div>
+    <div class="ml l"><i></i></div><div class="ml r"><i></i></div><div class="ml l d2"><i></i></div><div class="ml r d2"><i></i></div>
+  </div>
+  <div id="slot">
+    <div id="crit">
+      <div id="critIn">
+        <div id="critPad"></div>
+        <div class="c" id="cLegL"></div>
+        <div class="c" id="cLegR"></div>
+        <div class="c" id="cArmL"></div>
+        <div class="c" id="cArmR"></div>
+        <div id="cBody"><div class="cf" id="cfIdle" style="background-image:url(claude.webp)"></div><div class="cf" id="cfBlink" style="background-image:url(claude-f-blink.webp)"></div><div class="cf" id="cfCaught" style="background-image:url(claude-f-caught.webp)"></div><svg id="cmark" viewBox="0 0 100 100" aria-hidden="true"><path class="spark" d=""/></svg></div>
+        <div id="ctape" aria-hidden="true"><i><b>הטיזר</b></i></div>
+      </div>
+    </div>
+  </div>
+  <div id="chars"></div>
+  <div id="kitchenTop" hidden>
+  <div id="halo"><i></i></div>
+  <div id="phoneHit" role="button" aria-label="הטלפון מצלצל"></div>
+  <div id="monHit" role="button" aria-label="המחשב"></div>
+  <div class="tip tr" id="tipPhone"></div>
+  <div class="tip" id="tipCrit"></div>
+  </div>
+  <div id="heldLayer"></div>
+  <div id="begSh" style="display:none"></div>
+  <div id="beg" style="display:none"><img id="begA" data-src="beg.webp" alt=""><img id="begB" data-src="beg-happy.webp" alt=""></div>
+  <svg id="cable" viewBox="0 0 1024 1536" width="1024" height="1536" aria-hidden="true" style="display:none"><path id="cabA"/><path id="cabB"/><path id="cabC"/><path id="cabP"/></svg>
+  <div id="plug" style="display:none"><i></i></div>
+  <div id="plugHit" role="button" aria-label="התקע של Claude" style="display:none"></div>
+</div>
+</div>
+
+<div id="splash">
+  <div id="splashCol">
+    <div id="splashArt" role="img" aria-label="אני וקלוד, יום בחיי מפתח למידה"></div>
+    <div class="mote" style="left:18%;top:52%"></div><div class="mote" style="left:62%;top:60%;animation-delay:2.2s"></div><div class="mote" style="left:38%;top:74%;animation-delay:4.1s"></div><div class="mote" style="left:78%;top:44%;animation-delay:5.5s"></div>
+    <button type="button" id="goStart">התחל</button>
+  </div>
+</div>
+
+<div id="ui">
+  <svg id="gada" viewBox="0 0 305.101 101.385" role="img" aria-label="GADA" hidden><path id="gadaUi" fill-rule="evenodd" d=""/></svg>
+
+  <!-- choose your character -->
+  <div class="screen" id="scPick" hidden>
+    <div class="top">
+      <div class="pre">אני וקלוד</div>
+      <h1 class="ask" id="askT">אני מפתחת למידה</h1>
+      <p class="lead" style="margin-top:.2em">בחרו דמות ובואו נתחיל.</p>
+    </div>
+    <div class="bottom">
+      <div class="row"><button type="button" class="btn" id="goPlay">יאללה, לעבודה!</button></div>
+      <div class="row" style="margin-top:.7em"><button type="button" class="btn alt" id="goRandom">הפתיעו אותי</button></div>
+    </div>
+  </div>
+
+  <!-- in the game: title and clock on top, skills at the bottom -->
+  <div class="screen" id="scGame" hidden>
+    <div class="top">
+      <div id="toast3" aria-live="polite"><div class="ic">31</div><div><small>יומן · תזכורת</small><span id="txToast3"></span></div></div>
+      <img id="toast" data-src="note-mgr.webp" alt="הודעה מהמנהלת שלי: העברתי לך את כל החומרים לפיתוח הכשרת מנהלים, החברה כולה סומכת עליך">
+      <div id="clock" aria-label="השעה"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg><span id="clockT" role="img" aria-label="07:30"></span></div>
+      <img id="hlogo" alt="אני וקלוד, יום בחיי מפתח למידה">
+    </div>
+    <div class="bottom">
+      <div id="skills" aria-label="סקילים">
+        <div class="slot" data-n="1"></div><div class="slot" data-n="2"></div><div class="slot" data-n="3"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dim"></div>
+  <div class="cardw" id="card1" hidden>
+    <div class="gcard big" id="card1box">
+      <p class="story">עוד לא הספקת ללגום מהקפה של הבוקר, והטלפון כבר לא מפסיק לצפצף. ידעת שמצפה לך יום עמוס, אבל בכל זאת... תנו רגע לנשום!</p>
+      <div class="after">
+        <p class="do" id="txDo"></p>
+        <button type="button" class="btn" id="go1">קדימה</button>
+      </div>
+      <div class="pstage" id="pstage">
+        <img class="pphone" data-src="popup-phone.webp" alt="">
+        <img class="pn" data-src="note-mail.webp" alt="תיבת דואר: 14 הודעות חדשות" style="left:-1.5%;top:0" data-r="-5">
+        <img class="pn" data-src="note-chat.webp" alt="הודעה מאפרת: אני מצפה לשיחת משוב שלנו היום" style="left:51.5%;top:11%" data-r="4">
+        <img class="pn" data-src="note-cal.webp" alt="הודעה מהיומן: ישיבת צוות הוקדמה" style="left:-1.5%;top:26%" data-r="0">
+        <img class="pn" data-src="note-remind.webp" alt="תזכורת: הדרכת מנהלים, היום ההגשה" style="left:51.5%;top:47%" data-r="-4">
+        <img class="pn" data-src="note-mom.webp" alt="אמא: לא לשכוח להביא קינוח לארוחת שישי" style="left:-1.5%;top:52%" data-r="5">
+      </div>
+    </div>
+  </div>
+
+  <div class="cardw" id="card2" hidden>
+    <div class="gcard">
+      <div class="hero" id="evo"></div>
+      <div class="ribbon">סקיל חדש</div>
+      <div class="skill"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/></svg></i>ניהול משימות</div>
+      <p id="txSkill"></p>
+      <button type="button" class="btn" id="go2">ממשיכים</button>
+    </div>
+  </div>
+
+  <div class="cardw" id="card1b" hidden>
+    <div class="gcard big" id="card1bbox">
+      <p class="story2" id="txStory2"></p>
+      <p class="ask2" id="txAsk2"></p>
+      <div class="tiles" id="tilesA"></div>
+      <div><span class="say">שוב סטוריפיין?</span></div>
+      <div class="after"><p class="do" id="txDo2"></p><button type="button" class="btn" id="go1b">קדימה</button></div>
+    </div>
+  </div>
+
+  <div class="cardw" id="card2b" hidden>
+    <div class="gcard">
+      <div class="evowrap"><div class="tiles" id="tilesB"></div><div id="evo2"></div></div>
+      <div class="ribbon">סקיל חדש</div>
+      <div class="skill"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.500-.5z"/></svg></i>יכולות הפקה אינסופיות</div>
+      <p id="txSkill2"></p>
+      <button type="button" class="btn" id="go2b">ממשיכים</button>
+    </div>
+  </div>
+
+  <div class="cardw" id="card1c" hidden>
+    <div class="gcard big" id="card1cbox">
+      <p class="story" id="txStory3"></p>
+      <div class="quotes" id="quotes">
+        <div class="qt"><span class="qn">סטודיו "פריים טיים"</span><span class="qd">טיזר של 90 שניות · מוכן בעוד 5 שבועות</span><b class="qp">8,900 ₪</b><u class="stamp">יקר!</u></div>
+        <div class="qt"><span class="qn">עורך וידאו פרילנסר</span><span class="qd">כולל 2 סבבי תיקונים בלבד</span><b class="qp">6,500 ₪</b><u class="stamp">יקר!</u></div>
+        <div class="qt"><span class="qn">חברת הפקות</span><span class="qd">כולל יום צילום · לא כולל מע"מ</span><b class="qp">9,800 ₪</b><u class="stamp">יקר!</u></div>
+      </div>
+      <div><span class="say">בשביל דקה וחצי של וידאו?!</span></div>
+      <div class="after"><p class="do" id="txDo3"></p><button type="button" class="btn" id="go1c">קדימה</button></div>
+    </div>
+  </div>
+
+  <div class="cardw" id="card2c" hidden>
+    <div class="gcard">
+      <div class="hero" id="evo3"></div>
+      <div class="ribbon">סקיל חדש</div>
+      <div class="skill"><i></i>עורך וידאו אישי</div>
+      <p id="txSkill3"></p>
+      <button type="button" class="btn" id="go2c">ממשיכים</button>
+    </div>
+  </div>
+
+  <div class="cardw" id="card3" hidden>
+    <div class="gcard ad">
+      <span class="kick">סדרת מפגשי Level-up</span>
+      <h2>רוצים להפוך את Claude לשותף החדש שלכם?</h2>
+      <p class="sub">לחסוך זמן ותקציב, ולהפוך לאנשי למידה שמפיקים כמעט הכל בעצמם? יש לנו סדנה במיוחד בשבילכם.</p>
+      <div class="facts"><span>4 מפגשים מעשיים</span><span>ימי א׳ · 18:00</span><span>אונליין ב־Zoom</span><span>עד 10 משתתפים</span></div>
+      <a class="cta" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener">להשארת פרטים והורדת הסילבוס המלא</a>
+      <a class="cta wa" id="goShare" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z"/></svg>לשלוח לחבר/ה בוואטסאפ</a>
+    </div>
+  </div>
+</div>
+<div id="wipe"></div>
+<div id="dbg" hidden></div>
+
+<script>
+(function () {
+  var qs = location.search + location.hash;
+  var $ = function (id) { return document.getElementById(id); };
+  function poly(points) { return 'polygon(' + points.map(function (q) { return q[0] + 'px ' + q[1] + 'px'; }).join(',') + ')'; }
+  function ease(x) { return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
+  function back(x) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+  // Every animated piece gets its own GPU layer, and a phone rasterizes a layer at its CSS size times the screen density.
+  // So a piece is never a full-image box: it is cropped to the bounds of its own shape, and drawn at Q of the source size
+  // (the stage then scales it back up). This keeps the memory of all layers together small enough for phones.
+  var Q = 0.5;
+  function cut(e, shape, pivot, q, lim) {
+    var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, i, pts = [];
+    for (i = 0; i < shape.length; i++) {
+      var x = shape[i][0], y = shape[i][1];
+      if (lim) { x = Math.max(lim[0], Math.min(lim[2], x)); y = Math.max(lim[1], Math.min(lim[3], y)); }
+      pts.push([x, y]); if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    e.style.left = (x0 * q) + 'px'; e.style.top = (y0 * q) + 'px'; e.style.width = ((x1 - x0) * q) + 'px'; e.style.height = ((y1 - y0) * q) + 'px';
+    e.style.backgroundSize = (1024 * q) + 'px ' + (1536 * q) + 'px'; e.style.backgroundPosition = (-x0 * q) + 'px ' + (-y0 * q) + 'px';
+    e.style.clipPath = e.style.webkitClipPath = 'polygon(' + pts.map(function (p) { return ((p[0] - x0) * q) + 'px ' + ((p[1] - y0) * q) + 'px'; }).join(',') + ')';
+    if (pivot) e.style.transformOrigin = ((pivot[0] - x0) * q) + 'px ' + ((pivot[1] - y0) * q) + 'px';
+    return [x0, y0];
+  }
+  function mk(cls, parent) { var e = document.createElement('div'); e.className = cls; parent.appendChild(e); return e; }
+
+  // ---- brand marks ----
+  var SPARK = 'm19.6 66.5 19.7-11 .3-1-.3-.5h-1l-3.3-.2-11.2-.3L14 53l-9.5-.5-2.4-.5L0 49l.2-1.5 2-1.3 2.9.2 6.3.5 9.5.6 6.9.4L38 49.1h1.6l.2-.7-.5-.4-.4-.4L29 41l-10.6-7-5.6-4.1-3-2-1.5-2-.6-4.2 2.7-3 3.7.3.9.2 3.7 2.9 8 6.1L37 36l1.5 1.2.6-.4.1-.3-.7-1.1L33 25l-6-10.4-2.7-4.3-.7-2.6c-.3-1-.4-2-.4-3l3-4.2L28 0l4.2.6L33.8 2l2.6 6 4.1 9.3L47 29.9l2 3.8 1 3.4.3 1h.7v-.5l.5-7.2 1-8.7 1-11.2.3-3.2 1.6-3.8 3-2L61 2.6l2 2.9-.3 1.8-1.1 7.7L59 27.1l-1.5 8.2h.9l1-1.1 4.1-5.4 6.9-8.6 3-3.5L77 13l2.3-1.8h4.3l3.1 4.7-1.4 4.9-4.4 5.6-3.7 4.7-5.3 7.1-3.2 5.7.3.4h.7l12-2.6 6.4-1.1 7.6-1.3 3.5 1.6.4 1.6-1.4 3.4-8.2 2-9.6 2-14.3 3.3-.2.1.2.3 6.4.6 2.8.2h6.8l12.6 1 3.3 2 1.9 2.7-.3 2-5.1 2.6-6.8-1.6-16-3.8-5.4-1.3h-.8v.4l4.6 4.5 8.3 7.5L89 80.1l.5 2.4-1.3 2-1.4-.2-9.2-7-3.6-3-8-6.8h-.5v.7l1.8 2.7 9.8 14.7.5 4.5-.7 1.4-2.6 1-2.7-.6-5.8-8-6-9-4.7-8.2-.5.4-2.9 30.2-1.3 1.5-3 1.2-2.5-2-1.4-3 1.4-6.2 1.6-8 1.3-6.4 1.2-7.9.7-2.6v-.2H49L43 72l-9 12.3-7.2 7.6-1.7.7-3-1.5.3-2.8L24 86l10-12.8 6-7.9 4-4.6-.1-.5h-.3L17.2 77.4l-4.7.6-2-2 .2-3 1-1 8-5.5Z';
+  var sparks = document.querySelectorAll('.spark'); for (var si = 0; si < sparks.length; si++) sparks[si].setAttribute('d', SPARK);
+  var LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10V8a4.5 4.5 0 0 1 9 0v2h.7c.7 0 1.3.6 1.3 1.3v7.4c0 .7-.6 1.3-1.3 1.3H6.8c-.7 0-1.3-.6-1.3-1.3v-7.4c0-.7.6-1.3 1.3-1.3h.7Zm2 0h5V8a2.5 2.5 0 0 0-5 0v2Z"/></svg>';
+  var SKILL1 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/></svg>';
+  var GADA = 'M44.599,3.015C52.219,3.049 60.277,3.126 67.794,4.356 C70.913,4.866 74.042,4.834 76.893,6.405 C85.662,11.236 86.632,20.201 87.252,29.241 C87.619,34.603 88.043,39.850 88.075,45.241 C88.066,46.160 88.518,49.904 87.397,50.327 C86.775,50.561 86.368,49.556 86.201,49.206 C85.566,47.872 84.919,46.555 84.036,45.360 C81.696,42.194 78.669,38.552 74.552,37.876 C69.250,37.005 63.875,41.171 59.447,43.593 C57.281,44.778 55.229,46.128 52.640,45.690 C48.911,45.061 45.030,40.486 42.134,38.216 C40.241,36.732 37.790,36.100 36.001,38.122 C33.104,41.397 37.035,44.133 39.387,45.931 C44.450,49.801 49.043,54.290 53.593,58.737 C54.519,59.642 57.618,61.870 57.613,63.257 C57.609,64.587 55.652,64.572 54.829,64.399 C52.548,63.918 50.040,63.316 47.707,63.909 C45.217,64.541 44.065,67.640 45.577,69.766 C46.879,71.595 50.493,71.452 52.414,71.986 C57.976,73.530 63.370,75.630 68.860,77.419 C70.721,78.026 72.651,78.400 74.540,78.886 C75.098,79.030 75.929,79.304 75.721,80.087 C75.178,82.126 70.153,81.840 68.639,82.035 C61.302,82.977 53.954,82.987 46.599,83.600 C40.347,84.122 34.832,89.480 30.189,93.297 C28.290,94.859 25.791,97.629 23.409,98.276 C20.983,98.061 21.440,95.781 21.847,94.087 C22.456,91.549 23.899,85.984 22.694,83.561 C21.642,81.445 18.784,81.864 16.906,81.326 C13.361,80.309 10.498,77.898 8.162,75.141 C4.848,71.229 4.338,66.133 3.978,61.241 C3.509,54.874 3.017,48.657 3.003,42.241 C3.020,36.497 3.472,30.942 3.961,25.241 C4.238,22.016 4.288,18.741 5.579,15.704 C10.374,4.430 21.979,4.182 32.599,3.641 C36.608,3.436 40.578,3.056 44.599,3.015ZM132.669,15.234C139.843,15.283 145.393,18.154 148.735,24.559 C149.479,25.985 151.949,30.101 150.327,31.458 C148.671,32.844 146.033,33.359 144.085,34.232 C143.419,34.530 142.555,34.914 141.817,34.555 C140.643,33.984 140.223,30.683 139.758,29.535 C137.820,24.751 131.343,22.654 127.541,26.682 C124.481,29.924 124.351,35.077 124.003,39.241 C123.131,49.664 123.136,59.820 123.967,70.241 C124.331,74.800 124.477,80.752 128.487,83.824 C131.955,86.481 137.303,85.198 139.377,81.490 C141.961,76.870 142.287,69.431 142.038,64.241 C141.827,59.849 136.409,62.751 133.697,61.542 C132.035,60.801 132.444,55.727 132.915,54.293 C133.598,52.215 136.935,52.967 138.599,52.964 C141.597,52.958 144.600,52.910 147.599,52.957 C148.630,52.974 150.130,52.762 151.061,53.325 C152.038,53.917 151.927,55.274 151.940,56.241 C151.878,58.574 151.861,60.910 151.760,63.241 C151.249,75.119 150.778,94.630 134.599,94.741 C131.428,94.741 128.720,94.662 125.711,93.609 C114.421,89.661 113.335,74.248 112.949,64.241 C112.858,61.898 112.615,59.559 112.574,57.215 C112.589,54.225 112.599,51.225 112.806,48.241 C113.564,37.313 113.169,20.576 125.945,16.167 C128.019,15.452 130.484,15.277 132.669,15.234ZM179.591,16.138C180.819,16.158 182.163,16.200 182.752,17.502 C183.615,19.408 183.861,22.167 184.172,24.231 C184.673,27.568 185.606,30.878 186.277,34.187 C188.655,45.927 191.201,57.671 193.815,69.367 C195.522,77.004 196.581,84.917 198.762,92.426 C198.718,94.647 192.251,93.838 190.599,93.713 C189.905,93.660 188.929,93.623 188.548,92.906 C187.089,90.158 187.408,85.720 186.613,82.694 C186.055,80.568 186.157,78.943 183.599,78.830 C180.284,78.683 176.917,78.776 173.599,78.809 C172.694,78.818 170.977,78.587 170.407,79.529 C168.968,81.909 168.579,86.545 168.189,89.268 C167.780,92.125 167.908,93.652 164.599,93.742 C162.826,93.740 158.852,94.480 157.561,93.087 C157.637,90.796 158.570,88.461 159.014,86.215 C159.880,81.839 160.795,77.441 161.868,73.119 C165.135,59.971 167.235,46.568 170.349,33.382 C171.377,29.029 172.376,24.683 173.256,20.299 C173.442,19.373 173.969,16.581 174.917,16.243 C176.218,15.779 178.222,16.147 179.591,16.138ZM223.599,15.991C230.253,16.037 237.678,17.283 243.299,21.098 C245.891,22.857 247.921,26.430 249.128,29.234 C252.456,36.965 253.089,45.885 253.099,54.241 C253.099,65.700 253.605,82.645 243.112,90.252 C240.899,91.857 238.018,92.774 235.403,93.460 C232.310,94.271 228.790,94.732 225.599,94.741 C221.599,94.741 217.599,94.741 213.599,94.741 C211.191,94.741 208.960,95.232 208.845,92.241 C208.906,73.575 208.849,54.907 208.849,36.241 C208.849,31.574 208.849,26.908 208.849,22.241 C208.849,20.668 208.339,17.900 209.334,16.546 C209.970,15.680 211.699,15.992 212.599,15.991 C216.265,15.987 219.932,15.992 223.599,15.991ZM275.599,15.978C277.924,15.979 283.788,14.878 285.325,16.995 C286.661,18.834 286.819,22.948 287.193,25.206 C288.005,30.109 289.198,35.205 290.402,40.040 C292.709,49.297 294.139,58.776 296.422,68.026 C298.472,76.328 300.414,84.824 301.888,93.252 C301.758,94.730 300.926,94.698 299.599,94.741 C297.265,94.741 294.932,94.741 292.599,94.741 C291.466,94.741 289.998,94.959 289.091,94.102 C288.125,93.191 288.178,91.433 288.065,90.241 C287.850,87.971 287.351,82.146 285.412,80.695 C284.383,79.924 282.747,80.334 281.583,80.324 C278.934,80.303 276.245,80.168 273.599,80.307 C269.709,80.512 269.669,88.211 269.140,91.241 C268.991,92.095 268.954,93.625 268.187,94.223 C267.478,94.776 266.437,94.728 265.599,94.741 C263.399,94.776 256.516,95.886 256.004,93.210 C256.226,90.159 257.223,87.130 257.895,84.154 C258.881,79.781 259.639,75.342 260.775,71.011 C263.972,58.817 265.423,46.131 268.701,33.940 C269.633,30.471 270.432,26.763 271.041,23.226 C271.361,21.367 271.537,18.325 272.657,16.759 C273.318,15.835 274.614,15.987 275.599,15.978ZM225.680,28.043C235.090,28.335 235.591,39.355 236.359,46.221 C236.547,47.902 236.795,49.547 236.879,51.241 C236.978,53.238 237.004,55.242 237.010,57.241 C236.869,65.342 237.611,81.422 226.599,82.618 C225.905,82.587 224.928,82.682 224.558,81.908 C223.300,79.276 224.303,74.130 224.303,71.241 C224.303,58.574 224.307,45.908 224.301,33.241 C224.311,31.539 223.680,28.717 225.680,28.043ZM178.584,35.304C179.356,36.682 179.047,38.720 179.130,40.241 C179.272,42.860 179.866,45.612 180.209,48.220 C180.731,52.205 181.566,56.224 182.270,60.192 C182.796,63.153 183.958,66.196 184.028,69.205 C183.619,70.997 182.171,70.733 180.599,70.741 C178.437,70.741 172.729,71.856 172.141,69.209 C172.220,66.169 173.621,63.215 174.018,60.214 C174.731,54.829 175.458,49.256 176.700,43.958 C177.363,41.133 176.677,37.748 178.584,35.304ZM278.620,47.147C280.180,48.453 279.940,51.191 280.446,52.975 C281.816,57.814 283.088,63.221 283.649,68.232 C283.002,70.072 280.139,69.447 278.599,69.458 C276.963,69.449 274.526,69.932 273.625,68.203 C273.893,63.213 276.021,58.088 277.004,53.202 C277.308,51.691 277.611,48.222 278.620,47.147Z';
+  $('gadaFull').setAttribute('d', GADA); $('gadaUi').setAttribute('d', GADA);
+  $('gadaIcon').setAttribute('d', GADA.slice(0, GADA.indexOf('Z') + 1));   // the first shape is the speech-bubble symbol
+
+  // ---- stage ----
+  var stage = $('stage'), ui = $('ui');
+  var PHONE_SHAPE = [[712,658],[717,648],[730,644],[750,643],[770,646],[788,649],[800,653],[805,660],[806,670],[803,680],[799,700],[795,720],[792,740],[788,760],[784,780],[781,798],[689,798],[688,780],[692,760],[696,740],[700,720],[704,700],[708,680],[711,664]];
+  var SCREEN_SHAPE = [[722,661],[725,656.5],[732,654],[748,653.5],[764,656.5],[780,658.5],[789,660.5],[794,664],[795.5,670],[793,680],[789,700],[785,720],[782,740],[778,760],[774,780],[772.5,789],[769,796],[713,797],[702,794],[698,788],[698,780],[702,760],[706,740],[710,720],[714,700],[718,680],[721,664]];
+  (function () {
+    var PX = 680, PY = 636, ph = $('phone'), shift = function (a) { return poly(a.map(function (p) { return [p[0] - PX, p[1] - PY]; })); };
+    ph.style.left = PX + 'px'; ph.style.top = PY + 'px'; ph.style.width = '135px'; ph.style.height = '170px'; ph.style.transformOrigin = (745 - PX) + 'px ' + (800 - PY) + 'px';
+    var im = $('phoneImg'); im.style.backgroundPosition = (-PX) + 'px ' + (-PY) + 'px'; im.style.clipPath = im.style.webkitClipPath = shift(PHONE_SHAPE);
+    var sc = $('pscreen'); sc.style.clipPath = sc.style.webkitClipPath = shift(SCREEN_SHAPE);
+  })();
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight, s = Math.min(w / 1024, h / 1536), x = (w - 1024 * s) / 2, y = (h - 1536 * s) / 2;
+    var z = /zoom=([\d.]+)/.exec(qs), c2 = /c=(\d+),(\d+)/.exec(qs);
+    if (z && c2) { var s2 = s * +z[1]; stage.style.transform = 'translate(' + (w / 2 - c2[1] * s2) + 'px,' + (h / 2 - c2[2] * s2) + 'px) scale(' + s2 + ')'; }
+    else stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+    var uw = Math.min(w, Math.max(1024 * s, Math.min(w, 430)));
+    ui.style.left = ((w - uw) / 2) + 'px'; ui.style.width = uw + 'px'; ui.style.fontSize = Math.max(13, Math.min(22, uw / 23)) + 'px';
+    // Keep the interface close to the diorama instead of pinning it to the screen edges: on a phone the very top and
+    // bottom of the screen can sit under the browser's or the host app's own bars.
+    var cw = Math.min(w, h * 941 / 1672), col = $('splashCol'); col.style.width = cw + 'px'; col.style.height = h + 'px'; col.style.fontSize = (cw / 20) + 'px';
+    $('backdrop').style.setProperty('--floor', (y + 1120 * s) + 'px');
+    var ext = Math.min(y, 64); ui.style.top = (y - ext) + 'px'; ui.style.bottom = (y - ext) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  function toStage(ev) { var r = stage.getBoundingClientRect(), s = r.width / 1024; return [(ev.clientX - r.left) / s, (ev.clientY - r.top) / s]; }
+
+  // ---- humans ----
+  // Rigs are in character-image pixels (1024 x 1536). Each part is the same image cut by a polygon.
+  // An outfit is just another image drawn with the same rig; the head always comes from the base image, so the face never changes.
+  var CHARS = {
+    woman: { img: 'woman.webp', img2: 'woman-eyes.webp', eyes: [375, 335, 675, 495],
+      head: { pivot: [512, 625], poly: [[0,0],[1024,0],[1024,622],[575,622],[565,655],[460,655],[450,622],[0,622]] },
+      outfits: {
+        work: { img: 'woman.webp', feet: [512, 1492], headShift: [0, 0], parts: {
+          legs:  { poly: [[400,815],[640,815],[660,1050],[660,1300],[730,1400],[730,1536],[290,1536],[290,1400],[370,1300],[378,1050]] },
+          armL:  { pivot: [355, 870], poly: [[305,868],[398,868],[392,900],[372,1000],[360,1120],[225,1120],[225,950]] },
+          armR:  { pivot: [672, 870], poly: [[628,868],[722,868],[800,950],[800,1125],[680,1125],[668,1000],[645,890]] },
+          torso: { pivot: [512, 830], poly: [[455,618],[570,618],[630,668],[728,790],[726,885],[610,890],[600,822],[437,822],[425,890],[305,885],[303,790],[395,668]] } } },
+        // pajamas: the sleeves hang free of the body, so each whole arm swings from the shoulder
+        pj: { img: 'woman-pj.webp', feet: [512, 1505], headShift: [0, 0], parts: {
+          legs:  { poly: [[385,915],[645,915],[650,1300],[735,1400],[735,1536],[285,1536],[285,1400],[370,1300]] },
+          armL:  { pivot: [420, 700], poly: [[445,650],[436,800],[426,820],[416,840],[406,860],[396,880],[388,900],[378,920],[365,940],[355,1000],[350,1040],[350,1120],[225,1120],[225,900],[270,820],[330,740],[380,690],[410,655]] },
+          armR:  { pivot: [620, 700], poly: [[595,650],[606,815],[614,840],[622,860],[632,880],[639,900],[648,920],[665,940],[680,1000],[680,1125],[800,1125],[800,900],[760,820],[700,740],[660,690],[630,655]] },
+          torso: { pivot: [512, 930], poly: [[450,618],[590,618],[612,668],[608,815],[612,840],[619,860],[627,880],[634,900],[640,922],[640,945],[388,945],[389,922],[396,900],[405,880],[414,860],[423,840],[431,815],[428,668]] } } }
+      } },
+    man: { img: 'man.webp', img2: 'man-eyes.webp', eyes: [405, 290, 655, 445],
+      head: { pivot: [517, 628], poly: [[0,0],[1024,0],[1024,622],[600,622],[565,655],[468,655],[440,622],[0,622]] },
+      outfits: {
+        work: { img: 'man.webp', feet: [512, 1500], headShift: [0, 0], parts: {
+          legs:  { poly: [[415,915],[640,915],[645,1300],[735,1400],[735,1536],[290,1536],[290,1400],[385,1300]] },
+          armL:  { pivot: [355, 895], poly: [[298,890],[410,890],[410,960],[385,1010],[380,1180],[225,1180],[225,980]] },
+          armR:  { pivot: [700, 895], poly: [[640,890],[752,890],[810,960],[815,1190],[675,1190],[662,1010],[645,960]] },
+          torso: { pivot: [527, 930], poly: [[455,618],[580,618],[650,650],[755,800],[752,905],[645,905],[640,925],[418,925],[412,908],[298,908],[295,795],[405,650]] } } },
+        // in this image the body sits higher, so the approved head is placed on it with a shift
+        pj: { img: 'man-pj.webp', feet: [512, 1508], headShift: [0, -60], parts: {
+          legs:  { poly: [[375,925],[665,925],[665,1300],[740,1400],[740,1536],[280,1536],[280,1400],[360,1300]] },
+          armL:  { pivot: [400, 650], poly: [[425,600],[418,757],[410,780],[404,800],[398,820],[391,840],[383,860],[379,880],[370,900],[348,920],[340,1000],[340,1125],[195,1125],[195,880],[240,800],[300,700],[360,625],[400,600]] },
+          armR:  { pivot: [640, 650], poly: [[612,600],[622,775],[624,780],[629,800],[635,820],[642,840],[650,860],[654,880],[662,900],[685,920],[700,1000],[700,1125],[835,1125],[835,880],[790,800],[730,700],[670,625],[640,600]] },
+          torso: { pivot: [517, 940], poly: [[450,560],[585,560],[628,615],[625,775],[630,800],[635,820],[642,840],[650,860],[654,880],[662,900],[662,950],[372,950],[370,900],[379,880],[383,860],[391,840],[398,820],[404,800],[410,780],[414,757],[410,615]] } } }
+      } }
+  };
+  var charsLayer = $('chars'), holdPose = /pose=jump/.test(qs);
+  function makeHuman(name, seed) {
+    var R = CHARS[name], H = { name: name, x: 0, y: 0, k: 0.34, alpha: 1, tx: 0, ty: 0, tk: 0.34, talpha: 1, look: 0, lookTarget: 0, lookHold: null, nextLook: 1 + seed, blinkAt: 1 + seed * 1.7, blink: -1, jump: -1, seed: seed, sized: 0 };
+    H.shadow = mk('hshadow', charsLayer); H.ring = mk('hring', charsLayer);
+    var root = H.root = mk('human', charsLayer); root.style.setProperty('--img', 'url(' + R.img + ')'); root.style.setProperty('--img2', 'url(' + R.img2 + ')');
+    var b = H.body = mk('hb', root), el = H.el = {};
+    el.legs = mk('p', b); el.armL = mk('p', b); el.armR = mk('p', b);
+    var u = H.upper = mk('hu', b); el.head = mk('p', u); H.blinkEl = mk('p blink', el.head); el.torso = mk('p', u);
+    var headAt = cut(el.head, R.head.poly, R.head.pivot, Q, [185, 0, 815, 1536]);
+    // The head always comes from the approved image; an outfit only replaces the body pieces.
+    H.wear = function (o) {
+      var O = H.O = R.outfits[o]; H.outfit = o;
+      ['legs', 'armL', 'armR', 'torso'].forEach(function (k) { el[k].style.backgroundImage = 'url(' + O.img + ')'; cut(el[k], O.parts[k].poly, O.parts[k].pivot, Q, [150, 0, 870, 1536]); });
+      b.style.transformOrigin = (O.feet[0] * Q) + 'px ' + (O.feet[1] * Q) + 'px';
+    };
+    var y = R.eyes; cut(H.blinkEl, [[y[0], y[1]], [y[2], y[1]], [y[2], y[3]], [y[0], y[3]]], null, Q);
+    H.blinkEl.style.backgroundSize = ((y[2] - y[0]) * Q) + 'px ' + ((y[3] - y[1]) * Q) + 'px'; H.blinkEl.style.backgroundPosition = '0 0';   // the blink image is just the eye area
+    H.blinkEl.style.left = ((y[0] - headAt[0]) * Q) + 'px'; H.blinkEl.style.top = ((y[1] - headAt[1]) * Q) + 'px';   // it sits inside the head piece
+    H.wear('work');
+    H.hit = mk('hhit', charsLayer); H.hit.setAttribute('role', 'button'); H.hit.setAttribute('aria-label', name === 'woman' ? 'הדמות הראשונה' : 'הדמות השנייה');
+    H.put = function (x, y, k, alpha) { H.x = H.tx = x; H.y = H.ty = y; H.k = H.tk = k; H.alpha = H.talpha = alpha; };
+    H.go = function (x, y, k, alpha) { H.tx = x; H.ty = y; H.tk = k; H.talpha = alpha; };
+    H.hop = function () { if (H.jump < 0) H.jump = 0; };
+    H.frame = function (t, dt) {
+      var f = Math.min(1, dt * 6); H.x += (H.tx - H.x) * f; H.y += (H.ty - H.y) * f; H.k += (H.tk - H.k) * f; H.alpha += (H.talpha - H.alpha) * Math.min(1, dt * 8);
+      var ph = t + H.seed * 2.3, breath = (Math.sin(ph * 1.75) + 1) / 2;
+      if (t > H.nextLook) { H.lookTarget = (Math.random() * 2 - 1) * 4; H.nextLook = t + 3 + Math.random() * 4; }
+      H.look += ((H.lookHold !== null ? H.lookHold : H.lookTarget) - H.look) * Math.min(1, dt * 2.5);
+      var headRot = H.look + Math.sin(ph * 0.9) * 0.7, sway = Math.sin(ph * 0.6) * 0.5, armSwing = Math.sin(ph * 1.75 - 0.8) * 1.4, jy = 0, sx = 1, sy = 1, lift = 0;
+      if (holdPose) H.jump = 0.33;   // debug: freeze mid-jump
+      if (H.jump >= 0) {
+        if (!holdPose) H.jump += dt; var p = H.jump / 0.75;
+        if (p >= 1) H.jump = -1;
+        else if (p < 0.18) { var a = ease(p / 0.18); sy = 1 - 0.07 * a; sx = 1 + 0.05 * a; }
+        else if (p < 0.72) { var q = (p - 0.18) / 0.54; jy = -150 * 4 * q * (1 - q); sy = 1 + 0.05 * Math.sin(q * Math.PI); sx = 1 - 0.03 * Math.sin(q * Math.PI); lift = Math.sin(q * Math.PI); headRot -= 3 * lift; }
+        else { var r2 = (p - 0.72) / 0.28, k = Math.sin(r2 * Math.PI) * (1 - r2); sy = 1 - 0.09 * k; sx = 1 + 0.06 * k; }
+      }
+      var seen = H.alpha > 0.01 || H.talpha > 0; root.style.display = H.shadow.style.display = seen ? '' : 'none';   // an unseen character costs nothing
+      if (!seen) return;
+      var O = H.O;
+      root.style.transform = 'translate(' + (H.x - O.feet[0] * H.k) + 'px,' + (H.y - O.feet[1] * H.k) + 'px) scale(' + (H.k / Q) + ')';
+      root.style.opacity = H.alpha;
+      b.style.transform = 'translateY(' + (jy * Q) + 'px) rotate(' + sway + 'deg) scale(' + sx + ',' + sy + ')';
+      u.style.transform = 'translateY(' + (-4 * breath * Q) + 'px)';
+      el.torso.style.transform = 'scale(' + (1 + 0.012 * breath) + ',' + (1 + 0.018 * breath) + ')';
+      el.head.style.transform = 'translate(' + (O.headShift[0] * Q) + 'px,' + ((O.headShift[1] - 3 * breath) * Q) + 'px) rotate(' + headRot + 'deg)';
+      el.armL.style.transform = 'rotate(' + (armSwing + 34 * lift) + 'deg)'; el.armR.style.transform = 'rotate(' + (-armSwing - 34 * lift) + 'deg)';
+      var sh = (1 + jy * H.k / 150) * (H.k / 0.37);
+      H.shadow.style.transform = 'translate(' + H.x + 'px,' + (H.y + 6) + 'px) scale(' + sh + ')'; H.shadow.style.opacity = H.alpha * (0.5 + 0.5 * (1 + jy * H.k / 150));
+      H.ring.style.left = H.x + 'px'; H.ring.style.top = (H.y + 6) + 'px';
+      H.hit.style.left = H.x + 'px'; H.hit.style.top = H.y + 'px';
+      if (Math.abs(H.k - H.sized) > 0.004) {
+        H.sized = H.k; var m = H.k / 0.37;
+        H.ring.style.width = (300 * m) + 'px'; H.ring.style.height = (96 * m) + 'px'; H.ring.style.margin = (-48 * m) + 'px 0 0 ' + (-150 * m) + 'px';
+        H.hit.style.width = (620 * H.k) + 'px'; H.hit.style.height = (1500 * H.k) + 'px'; H.hit.style.margin = (-1480 * H.k) + 'px 0 0 ' + (-310 * H.k) + 'px';
+      }
+      if (H.blink < 0 && t > H.blinkAt) H.blink = 0;
+      if (H.blink >= 0) { H.blink += dt; if (H.blink >= 0.13) { H.blink = -1; H.blinkAt = t + (Math.random() < 0.2 ? 0.3 : 2.2 + Math.random() * 3); } }
+      H.blinkEl.style.opacity = H.blink >= 0 ? 1 : 0;
+    };
+    return H;
+  }
+  var people = { woman: makeHuman('woman', 0), man: makeHuman('man', 0.6) };
+  var SPOT_PICK = { woman: [300, 1240, 0.60], man: [724, 1240, 0.60] }, SPOT_PLAY = [385, 1062, 0.37];
+  var chosen = 'woman', hero = people.woman;
+
+  // Wording that addresses the player follows the avatar they chose.
+  var TEXT = {
+    woman: { tap2: 'לחצי על המחשב', todo2: 'Claude מת לעזור. חברי אותו למחשב!', plugMe: 'חברי אותי!', please: 'בבקשה תני לי לעזור', pick: 'תבחרי, זה לא שיש לך יותר מדי אופציות', story2: 'קיבלת משימה לפתח תכנית הכשרה למנהלים', ask2: 'מה התוצר שתפתחי?', toast: 'שלחתי לך משימה חדשה במייל. תסתכלי?',
+             tapPhone: 'לחצי על הטלפון', catchMe: 'תפסי אותי!', drop: 'לכאן!', todo: 'תפסי את Claude וגררי אותו אל הטלפון.',
+             skill: 'Claude יכול לארגן, לסדר, לעזור ואפילו לבצע חלק מהמשימות היומיומיות שלך. לפעמים גם בלי שתבקשי.',
+             story3: 'את מובילה את כנס ההדרכה השנתי של הארגון, ורוצה לפתוח אותו בטיזר וידאו מגניב. ביקשת הצעות מחיר מעורכי וידאו, והן הגיעו...',
+             todo3: 'רגע, יש לך את Claude! תפסי אותו עם הקלטת וזרקי אותו למחשב.', feed: 'זרקי אותי למחשב!',
+             skill3: 'מרעיון לטיזר: Claude כותב תסריט, מתכנן שוטים, מייצר את הווידאו ועורך אותו. בלי סטודיו ובלי הצעת מחיר.',
+             ad: 'ראית מה Claude עשה לך ביום אחד. בסדנה תלמדי לעבוד איתו ככה באמת, על המשימות שלך.' },
+    man:   { tap2: 'לחץ על המחשב', todo2: 'Claude מת לעזור. חבר אותו למחשב!', plugMe: 'חבר אותי!', please: 'בבקשה תן לי לעזור', pick: 'תבחר, זה לא שיש לך יותר מדי אופציות', story2: 'קיבלת משימה לפתח תכנית הכשרה למנהלים', ask2: 'מה התוצר שתפתח?', toast: 'שלחתי לך משימה חדשה במייל. תסתכל?',
+             tapPhone: 'לחץ על הטלפון', catchMe: 'תפוס אותי!', drop: 'לכאן!', todo: 'תפוס את Claude וגרור אותו אל הטלפון.',
+             skill: 'Claude יכול לארגן, לסדר, לעזור ואפילו לבצע חלק מהמשימות היומיומיות שלך. לפעמים גם בלי שתבקש.',
+             story3: 'אתה מוביל את כנס ההדרכה השנתי של הארגון, ורוצה לפתוח אותו בטיזר וידאו מגניב. ביקשת הצעות מחיר מעורכי וידאו, והן הגיעו...',
+             todo3: 'רגע, יש לך את Claude! תפוס אותו עם הקלטת וזרוק אותו למחשב.', feed: 'זרוק אותי למחשב!',
+             skill3: 'מרעיון לטיזר: Claude כותב תסריט, מתכנן שוטים, מייצר את הווידאו ועורך אותו. בלי סטודיו ובלי הצעת מחיר.',
+             ad: 'ראית מה Claude עשה לך ביום אחד. בסדנה תלמד לעבוד איתו ככה באמת, על המשימות שלך.' }
+  };
+  var T = TEXT.woman;
+  function marks() {   // ring under the chosen one, the other one in black and white; only on the pick screen
+    for (var k in people) { var on = G.phase === 'pick'; people[k].ring.classList.toggle('on', on && k === chosen); people[k].root.classList.toggle('dim', on && k !== chosen); }
+  }
+  function choose(name, quiet) {
+    chosen = name; hero = people[name]; T = TEXT[name];
+    $('txDo').textContent = T.todo; $('txSkill').textContent = T.skill; $('tipCrit').textContent = T.catchMe;
+    $('txDo2').textContent = T.todo2; $('txStory2').textContent = T.story2; $('txAsk2').textContent = T.ask2; $('txStory3').textContent = T.story3; $('txDo3').textContent = T.todo3; $('txSkill3').textContent = T.skill3;
+    $('txToast3').textContent = 'עוד שבועיים כנס ההדרכה השנתי. הטיזר לפתיחה עדיין לא קיים.';
+    $('txSkill2').textContent = 'לא כל צורך חייב להפוך לעוד לומדה. עם Claude אפשר לפתוח מגוון תוצרים, קונספטים ופתרונות למידה.';
+    marks();
+    var ask = $('askT'), title = name === 'woman' ? 'אני מפתחת למידה' : 'אני מפתח למידה';
+    ask.classList.toggle('m', name === 'man');
+    if (ask.textContent !== title) { ask.textContent = title; ask.classList.remove('pop'); void ask.offsetWidth; ask.classList.add('pop'); }
+    if (!quiet) hero.hop();
+  }
+
+  // ---- confetti ----
+  var bits = [], COLORS = ['#e8703a', '#f2c14e', '#6f8fb8', '#fff3e0'];
+  function burst(x, y, n) {
+    for (var i = 0; i < n; i++) {
+      var b = mk('bit', stage); b.style.background = COLORS[i % COLORS.length];
+      var a = Math.PI * (1.1 + 0.8 * Math.random());
+      bits.push({ e: b, x: x, y: y, vx: Math.cos(a) * (250 + 350 * Math.random()), vy: Math.sin(a) * (350 + 350 * Math.random()), t: 0 });
+    }
+  }
+
+  // ---- the creature ----
+  var crit = $('crit'), critIn = $('critIn'), slot = $('slot'), heldLayer = $('heldLayer');
+  var cKeep = ['claude.webp', 'claude-f-blink.webp', 'claude-f-caught.webp'].map(function (u) { var im = new Image(); im.src = u; if (im.decode) im.decode().catch(function () {}); return im; });
+  var cParts = {
+    cLegL: { pivot: [372, 1072], poly: [[452,1245],[452,1100],[444,1066],[372,1045],[305,1035],[232,1120],[232,1245]] },
+    cLegR: { pivot: [622, 1070], poly: [[552,1245],[552,1100],[560,1064],[620,1046],[688,1036],[770,1120],[770,1245]] },
+    cArmL: { pivot: [196, 785],  poly: [[0,660],[150,660],[190,725],[208,740],[208,825],[190,840],[150,860],[0,860]] },
+    cArmR: { pivot: [802, 788],  poly: [[1024,660],[860,660],[808,725],[792,740],[792,825],[808,840],[860,860],[1024,860]] },
+    cBody: { pivot: [512, 760],  poly: [[190,90],[808,90],[808,950],[775,972],[762,986],[742,1010],[722,1029],[702,1043],[682,1054],[620,1076],[562,1087],[460,1088],[442,1095],[372,1074],[300,1047],[280,1034],[260,1017],[240,995],[220,966],[190,935]] }
+  };
+  var cEl = {};
+  var bodyAt = [0, 0];
+  Object.keys(cParts).forEach(function (k) { var e = cEl[k] = $(k), q = cParts[k], at = cut(e, q.poly, q.pivot, Q); if (k === 'cBody') bodyAt = at; });
+  var fi = $('cfIdle'); fi.style.backgroundSize = (1024 * Q) + 'px ' + (1536 * Q) + 'px'; fi.style.backgroundPosition = (-bodyAt[0] * Q) + 'px ' + (-bodyAt[1] * Q) + 'px';
+  ['cfBlink', 'cfCaught'].forEach(function (id) { var f = $(id); f.style.backgroundSize = '100% 100%'; f.style.backgroundPosition = '0 0'; });   // these two images are already cropped to the body
+  var cm = $('cmark'); cm.style.left = ((398 - bodyAt[0]) * Q) + 'px'; cm.style.top = ((838 - bodyAt[1]) * Q) + 'px'; cm.style.width = cm.style.height = (200 * Q) + 'px';
+  var cp = $('critPad'); cp.style.left = (120 * Q) + 'px'; cp.style.top = (60 * Q) + 'px'; cp.style.width = (780 * Q) + 'px'; cp.style.height = (1200 * Q) + 'px';
+  var cFace = '', faceEl = { idle: $('cfIdle'), blink: $('cfBlink'), caught: $('cfCaught') };
+  function face(name) { if (cFace !== name) { cFace = name; for (var k in faceEl) faceEl[k].style.opacity = k === name ? 1 : 0; } }
+  face('idle');
+
+  // Hiding edges measured from the stage image. Each spot: the visible region, where he rests, where he hides, where his bubble goes.
+  var EYES = [512, 650], TUFT = [520, 250], PHONE = [746, 726];
+  var SPOTS = [
+    { name: 'wallL',  clip: [[40,-300],[481,-300],[481,287.5],[465,289.5],[60,364.5],[45,371.5],[40,381]], show: [250, 296, 0], hide: [250, 462, 0], k: 0.22, tip: [318, 168, 'tl'], box: [20, 60, 500, 400] },
+    { name: 'wallR',  clip: [[494,-300],[1012,-300],[1012,440],[1005,419.5],[990,387.5],[975,376.5],[960,371.5],[510,289.5],[494,287.5]], show: [800, 311, 0], hide: [800, 476, 0], k: 0.22, tip: [498, 184, 'tr'], box: [480, 60, 1024, 450] },
+    // island: he leans out sideways, lying level, so the legs stay behind it
+    { name: 'island', clip: [[300,880],[618,880],[618,1090],[300,1090]], show: [590, 985, -90], hide: [735, 985, -90], k: 0.16, tip: [352, 836, 'tr'], box: [300, 870, 625, 1100] }
+  ];
+  // scene 2 (office): above the monitor, leaning out of its left side, and up from behind the chair
+  var MON = [826, 827], SOCK = [672, 851];
+  var SPOTS2 = [
+    { name: 'monTop',  clip: [[690,400],[970,400],[970,768],[955,768],[954,758],[947,752],[720,741],[712,742],[707,748],[705,768],[690,768]], show: [830, 748, 0], hide: [830, 915, 0], k: 0.2, tip: [528, 620, 'tr'], box: [690, 480, 970, 770] },
+    { name: 'monLeft', clip: [[540,690],[708,690],[708,760],[706,800],[540,800]], show: [680, 762, -90], hide: [830, 762, -90], k: 0.15, tip: [442, 613, 'tr'], box: [540, 690, 708, 800] },
+    { name: 'chair',   clip: [[560,700],[805,700],[805,1040],[776,1040],[771,1014],[758,989],[737,973],[713,965],[612,965],[602,969],[592,977],[588,994],[590,1040],[560,1040]], show: [680, 968, 0], hide: [680, 1140, 0], k: 0.2, tip: [378, 840, 'tr'], box: [560, 700, 805, 1040] }
+  ];
+  var SCENES = {
+    1: { spots: SPOTS,  target: PHONE, diveDy: -40, hero: SPOT_PLAY,         wear: 'pj',   from: 420, to: 450, tipAt: [236, 520] },
+    2: { spots: SPOTS2, target: SOCK,  diveDy: 0,   hero: [425, 1252, 0.43], wear: 'work', from: 450, to: 565, tipAt: [150, 615] },
+    3: { spots: [{ name: 'floor', clip: [[0,560],[560,560],[560,1300],[0,1300]], show: [190, 1064, 0], hide: [190, 1064, 0], k: 0.3, tip: [36, 800, 'tl'], box: [0, 560, 560, 1300] }], target: MON, diveDy: 0, hero: [425, 1252, 0.43], wear: 'work', from: 565, to: 840, tipAt: [150, 615] }
+  };
+  var SC = SCENES[1], SP = SPOTS, TG = PHONE;
+  var cs = { ox: 0, oy: 0, mode: 'off', t: 0, spot: null, last: -1, k: 0.22, blinkAt: 0.7, px: 0, py: 0, vx: 0, vy: 0, th: 0, om: 0, tx: 0, ty: 0, ground: 0, fall: 0, fx: 0, fy: 0, fk: 0, walls: false };
+  var forced = /spot=(\w+)/.exec(qs), holdPeek = /peek/.test(qs), holdHeld = /held=(-?[\d.]+)/.exec(qs);
+  function anchor(a) { critIn.style.transform = 'translate(' + (-a[0] * Q) + 'px,' + (-a[1] * Q) + 'px)'; }
+  // while he is inside the slot (peeking), positions are relative to the slot's box: cs.ox / cs.oy
+  function place(x, y, rot, k, sx, sy) { crit.style.transform = 'translate(' + (x - cs.ox) + 'px,' + (y - cs.oy) + 'px) rotate(' + rot + 'deg) scale(' + (k / Q * (sx || 1)) + ',' + (k / Q * (sy || 1)) + ')'; }
+  function limbs(aL, aR, lL, lR) {
+    cEl.cArmL.style.transform = 'rotate(' + aL + 'deg)'; cEl.cArmR.style.transform = 'rotate(' + aR + 'deg)';
+    cEl.cLegL.style.transform = 'rotate(' + lL + 'deg)'; cEl.cLegR.style.transform = 'rotate(' + lR + 'deg)';
+  }
+  function nextSpot() {
+    var i, n = SP.length;
+    if (forced) { for (i = 0; i < SP.length; i++) if (SP[i].name === forced[1]) break; if (i === SP.length) i = 0; }
+    else if (n === 1) i = 0; else { do { i = Math.floor(Math.random() * n); } while (i === cs.last); }
+    cs.last = i; cs.spot = SP[i]; cs.k = cs.spot.k;
+    var B = cs.spot.box, at = cut(slot, cs.spot.clip, null, 1, B); cs.ox = at[0]; cs.oy = at[1];
+    slot.appendChild(crit);
+    anchor(EYES); face('idle'); place(cs.spot.hide[0], cs.spot.hide[1], cs.spot.hide[2], cs.spot.k); crit.style.opacity = 1; cs.mode = 'in'; cs.t = 0;
+  }
+  crit.addEventListener('pointerdown', function (ev) {
+    if (G.phase !== 'play' || (cs.mode !== 'in' && cs.mode !== 'stay' && cs.mode !== 'out')) return;
+    ev.stopPropagation(); ev.preventDefault();
+    try { crit.setPointerCapture(ev.pointerId); } catch (e) {}
+    var q = toStage(ev);
+    heldLayer.appendChild(crit); cs.ox = cs.oy = 0; anchor(TUFT); face('caught');
+    G.idle = 0; cs.mode = 'held'; cs.t = 0; cs.px = cs.tx = q[0]; cs.py = cs.ty = q[1]; cs.vx = cs.vy = 0; cs.th = 0; cs.om = 0;
+    halo.style.opacity = 1;
+  });
+  crit.addEventListener('pointermove', function (ev) { if (cs.mode === 'held') { var q = toStage(ev); cs.tx = q[0]; cs.ty = q[1]; } });
+  function letGo() {
+    if (cs.mode !== 'held') return;
+    G.idle = 0;
+    var dx = cs.px - TG[0], dy = (cs.py + 70) - TG[1];
+    var sp = Math.sqrt(cs.vx * cs.vx + cs.vy * cs.vy), aim = sp > 700 ? (cs.vx * -dx + cs.vy * -dy) / (sp * Math.sqrt(dx * dx + dy * dy) || 1) : 0;   // thrown toward it?
+    if (Math.sqrt(dx * dx + dy * dy) < G.reach || aim > 0.85) { cs.mode = 'dive'; cs.t = 0; cs.fx = cs.px; cs.fy = cs.py; cs.fk = cs.k; halo.style.opacity = 0; return; }
+    G.fails++; G.reach = Math.min(300, G.reach + 45);
+    cs.mode = 'fall'; cs.t = 0; cs.fall = 0; cs.ground = Math.min(1150, Math.max(cs.py + 60, 930)); halo.style.opacity = .45;
+  }
+  crit.addEventListener('pointerup', letGo); crit.addEventListener('pointercancel', letGo);
+
+  function critFrame(t, dt) {
+    var S = cs.spot;
+    cs.t += dt;
+    if (holdHeld && cs.mode !== 'held') { heldLayer.appendChild(crit); cs.ox = cs.oy = 0; anchor(TUFT); face('caught'); cs.mode = 'held'; cs.px = cs.tx = 560; cs.py = cs.ty = 520; cs.th = +holdHeld[1]; cs.k = 0.3; crit.style.opacity = 1; }
+    if (cs.mode === 'off') { crit.style.display = 'none'; return; }
+    crit.style.display = '';
+    if (cs.mode === 'wait') { crit.style.opacity = 0; if (cs.t > 0 || holdPeek) nextSpot(); if (holdPeek) { cs.mode = 'stay'; cs.t = 0; cs.blinkAt = 99; } return; }
+
+    if (cs.mode === 'in' || cs.mode === 'stay' || cs.mode === 'out') {
+      var u = cs.mode === 'in' ? back(Math.min(1, cs.t / 0.32)) : cs.mode === 'out' ? 1 - ease(Math.min(1, cs.t / 0.22)) : 1;
+      var bob = cs.mode === 'stay' ? Math.sin(cs.t * 5) * 3 : 0, flat = S.show[2] !== 0;
+      place(S.hide[0] + (S.show[0] - S.hide[0]) * u + (flat ? bob : 0), S.hide[1] + (S.show[1] - S.hide[1]) * u + (flat ? 0 : bob), S.show[2], S.k);
+      var wave = Math.sin(cs.t * 9) * 14; limbs(wave, 10 - wave, 0, 0);
+      if (cs.mode === 'stay') face(cs.t > cs.blinkAt && cs.t < cs.blinkAt + 0.13 ? 'blink' : 'idle');
+      if (cs.mode === 'in' && cs.t >= 0.32) { cs.mode = 'stay'; cs.t = 0; cs.blinkAt = 0.6 + Math.random() * 0.9; }
+      else if (cs.mode === 'stay' && cs.t >= 2.6 && !holdPeek && G.scene !== 3) { cs.mode = 'out'; cs.t = 0; face('idle'); }
+      else if (cs.mode === 'out' && cs.t >= 0.22) { cs.mode = 'wait'; cs.t = -(0.35 + Math.random() * 0.4); }
+      return;
+    }
+
+    if (cs.mode === 'held') {
+      // the tuft follows the finger; the body is a damped pendulum driven by how the finger accelerates
+      var nx = cs.px + (cs.tx - cs.px) * Math.min(1, dt * 28), ny = cs.py + (cs.ty - cs.py) * Math.min(1, dt * 28);
+      var vx = (nx - cs.px) / dt, vy = (ny - cs.py) / dt;
+      var ax = Math.max(-9000, Math.min(9000, (vx - cs.vx) / dt)), ay = Math.max(-9000, Math.min(9000, (vy - cs.vy) / dt));
+      cs.px = nx; cs.py = ny; cs.vx = vx; cs.vy = vy;
+      if (!holdHeld) {
+        var L = 170, Gr = 2600 + ay * 0.5;
+        cs.om += ((ax / L) * Math.cos(cs.th) * 0.75 - (Gr / L) * Math.sin(cs.th) - 2.4 * cs.om) * dt;
+        cs.th += cs.om * dt; if (cs.th > 1.25) { cs.th = 1.25; cs.om *= -0.3; } if (cs.th < -1.25) { cs.th = -1.25; cs.om *= -0.3; }
+      }
+      cs.k += (0.30 - cs.k) * Math.min(1, dt * 10);
+      var st = 1.07 + Math.min(0.1, Math.abs(cs.om) * 0.02) + Math.sin(t * 19) * 0.012;
+      place(cs.px, cs.py, cs.th * 57.3, cs.k, 1 / Math.sqrt(st), st);
+      var f = t * 16, swing = cs.om * 6;
+      limbs(22 + Math.sin(f) * 34 + swing, -22 - Math.sin(f + 1.4) * 34 + swing, Math.sin(f * 1.25) * 30 + swing, Math.sin(f * 1.25 + 2.1) * 30 + swing);
+      return;
+    }
+
+    if (cs.mode === 'fall') {
+      cs.fall += 3600 * dt; cs.py += cs.fall * dt; cs.th *= Math.max(0, 1 - dt * 9);
+      if (cs.py >= cs.ground) { cs.py = cs.ground; cs.mode = 'land'; cs.t = 0; }
+      place(cs.px, cs.py, cs.th * 57.3, cs.k, 0.95, 1.1);
+      limbs(40, -40, Math.sin(t * 24) * 25, -Math.sin(t * 24) * 25);
+      return;
+    }
+
+    if (cs.mode === 'land') {
+      var a = Math.min(1, cs.t / 0.35), k2 = Math.sin(a * Math.PI) * (1 - a * 0.6), sy = 1 - 0.22 * k2;
+      var gone = cs.t > 0.75 ? ease((cs.t - 0.75) / 0.22) : 0;
+      if (cs.t > 0.4) face('idle');
+      place(cs.px, cs.py + (1 - sy) * 290 + gone * 150, 0, cs.k * (1 - gone), 1 + 0.18 * k2, sy);
+      limbs(0, 0, 0, 0);
+      if (cs.t > 0.97) { cs.mode = 'wait'; cs.t = -0.5; }
+      return;
+    }
+
+    if (cs.mode === 'dive') {
+      // he is pulled into the phone: spins, shrinks, disappears into the screen
+      var d = ease(Math.min(1, cs.t / 0.45));
+      place(cs.fx + (TG[0] - cs.fx) * d, cs.fy + (TG[1] + SC.diveDy - cs.fy) * d, cs.th * 57.3 * (1 - d) + 540 * d * d, cs.fk * (1 - 0.94 * d));
+      limbs(60, -60, 30, -30);
+      if (cs.t >= 0.45) { cs.mode = 'off'; crit.style.opacity = 0; solved(); }
+    }
+  }
+
+  // ---- scene 2: the cable. A rope of linked points from Claude to the plug; the player drags the plug into the socket. ----
+  var BEG = [158, 1236, 0.66], REST = [318, 1236], CN = 18, CLEN = 700, FLOOR = 1240, PLUG_IN = [SOCK[0] - 27, SOCK[1]];   // BEG: his feet and scale
+  var beg = { on: false, t: 0, win: -1 }, begEl = $('beg'), begSh = $('begSh'), begA = $('begA'), begB = $('begB');
+  // He breathes and sways while asking, and hops once the plug is in. The cable leaves his fist: that point is worked out from the same motion.
+  function begFrame(t, dt) {
+    begEl.style.display = begSh.style.display = beg.on ? '' : 'none';
+    if (!beg.on) return;
+    beg.t += dt;
+    var happy = cable.mode === 'on' || cable.mode === 'in';
+    if (!happy) beg.win = -1; else if (beg.win < 0) beg.win = 0; else beg.win += dt;
+    var grow = back(Math.min(1, beg.t / 0.35)), k = BEG[2] * grow, w = beg.win, hop = 0, rot = 0, sx = 1, sy = 1, win = false, q, a, c;
+    if (w < 0) { rot = Math.sin(t * 2.2) * 1.8; sy = 1 + Math.sin(t * 3.1) * 0.014; }                     // asking: breathing and a slow sway
+    else if (w < 0.16) { q = ease(w / 0.16); sy = 1 - 0.2 * q; sx = 1 + 0.13 * q; }                        // crouch before the jump
+    else if (w < 0.76) { a = (w - 0.16) / 0.6; c = Math.abs(Math.cos(a * Math.PI)); hop = -155 * Math.sin(a * Math.PI); sy = 1 + 0.13 * c; sx = 1 - 0.07 * c; rot = 7 * Math.sin(a * Math.PI * 2); win = true; }   // the big jump
+    else if (w < 0.94) { q = Math.sin((w - 0.76) / 0.18 * Math.PI); sy = 1 - 0.18 * q; sx = 1 + 0.12 * q; win = true; }   // landing
+    else {                                                                                                // then he keeps bouncing, leaning left and right
+      var n = Math.floor((w - 0.94) / 0.62), ph = ((w - 0.94) % 0.62) / 0.62; win = true;
+      if (ph < 0.2) { q = Math.sin(ph / 0.2 * Math.PI); sy = 1 - 0.1 * q; sx = 1 + 0.07 * q; }
+      else { a = (ph - 0.2) / 0.8; c = Math.abs(Math.cos(a * Math.PI)); hop = -54 * Math.sin(a * Math.PI); sy = 1 + 0.07 * c; sx = 1 - 0.04 * c; rot = (n % 2 ? 5 : -5) * Math.sin(a * Math.PI); }
+    }
+    begEl.style.transform = 'translate(' + BEG[0] + 'px,' + (BEG[1] + hop) + 'px) rotate(' + rot + 'deg) scale(' + (k * sx) + ',' + (k * sy) + ')';
+    begA.style.opacity = win ? 0 : 1; begB.style.opacity = win ? 1 : 0;
+    var lift = 1 + hop / 380;
+    begSh.style.transform = 'translate(' + (BEG[0] + 6) + 'px,' + (BEG[1] - 6) + 'px) scale(' + (grow * lift * sx) + ')'; begSh.style.opacity = 0.45 + 0.55 * lift;
+    var fx = (win ? 327 - 172 : 412 - 195) * sx, fy = (win ? 345 - 526 : 244 - 527) * sy, r = rot * Math.PI / 180;
+    cable.ax = BEG[0] + (fx * Math.cos(r) - fy * Math.sin(r)) * k; cable.ay = BEG[1] + hop + (fx * Math.sin(r) + fy * Math.cos(r)) * k;
+  }
+  var cable = { mode: 'off', t: 0, x: [], y: [], px: [], py: [], tx: 0, ty: 0, gx: 0, gy: 0, fx: 0, fy: 0, ex: 0, ey: 0, hand: REST, ax: 300, ay: 1050, ang: 0 };
+  var cabSvg = $('cable'), cabPaths = [$('cabA'), $('cabB'), $('cabC'), $('cabP')], plugEl = $('plug'), plugHit = $('plugHit');
+  function cableStart() {
+    var ax = BEG[0] + 143, ay = BEG[1] - 187, h = cable.hand; cable.ax = ax; cable.ay = ay;
+    for (var i = 0; i < CN; i++) { var u = i / (CN - 1), sag = Math.sin(u * Math.PI); cable.x[i] = cable.px[i] = ax + (h[0] - ax) * u + sag * 130; cable.y[i] = cable.py[i] = Math.min(FLOOR, ay + (h[1] - ay) * u + sag * 60); }
+    cable.mode = 'rest'; cable.t = 0; cable.ang = 0; cable.ex = h[0]; cable.ey = h[1];
+  }
+  function plugSnap() { cable.mode = 'in'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = 0; }
+  function cableFrame(t, dt) {
+    var on = cable.mode !== 'off';
+    cabSvg.style.display = plugEl.style.display = on ? '' : 'none'; plugHit.style.display = on && G.phase === 'play' && G.scene === 2 ? '' : 'none';
+    if (!on) return;
+    cable.t += dt;
+    var ax = cable.ax, ay = cable.ay, ex, ey, n = CN - 1, i, k, u;
+    if (cable.mode === 'held') {
+      ex = cable.tx; ey = Math.min(FLOOR, cable.ty);
+      var dx = ex - ax, dy = ey - ay, d = Math.sqrt(dx * dx + dy * dy), m = CLEN * 0.95; if (d > m) { ex = ax + dx * m / d; ey = ay + dy * m / d; }
+      cable.ex = ex; cable.ey = ey;
+      var sx = ex - PLUG_IN[0], sy = ey - PLUG_IN[1]; if (sx * sx + sy * sy < 46 * 46) plugSnap();
+    }
+    else if (cable.mode === 'rest') { ex = cable.hand[0]; ey = cable.hand[1]; }
+    else if (cable.mode === 'back') { u = ease(cable.t / 0.4); ex = cable.fx + (cable.hand[0] - cable.fx) * u; ey = cable.fy + (cable.hand[1] - cable.fy) * u; if (cable.t >= 0.4) cable.mode = 'rest'; }
+    else if (cable.mode === 'in') { u = ease(cable.t / 0.14); ex = cable.fx + (PLUG_IN[0] - cable.fx) * u; ey = cable.fy + (PLUG_IN[1] - cable.fy) * u; if (cable.t >= 0.14) { cable.mode = 'on'; cable.t = 0; } }
+    else { ex = PLUG_IN[0]; ey = PLUG_IN[1]; if (G.phase === 'play' && G.scene === 2 && cable.t > 0.55) solved(); }
+    cable.ex = ex; cable.ey = ey;
+    var g = 2600 * dt * dt, seg = CLEN / n, X = cable.x, Y = cable.y;
+    for (i = 1; i < n; i++) { var vx = (X[i] - cable.px[i]) * 0.93, vy = (Y[i] - cable.py[i]) * 0.93; cable.px[i] = X[i]; cable.py[i] = Y[i]; X[i] += vx; Y[i] += vy + g; }
+    for (k = 0; k < 12; k++) {
+      X[0] = ax; Y[0] = ay; X[n] = ex; Y[n] = ey;
+      for (i = 0; i < n; i++) {
+        var qx = X[i + 1] - X[i], qy = Y[i + 1] - Y[i], ql = Math.sqrt(qx * qx + qy * qy) || 1, w0 = i === 0 ? 0 : 1, w1 = i + 1 === n ? 0 : 1, df = (ql - seg) / ql / (w0 + w1);
+        X[i] += qx * df * w0; Y[i] += qy * df * w0; X[i + 1] -= qx * df * w1; Y[i + 1] -= qy * df * w1;
+      }
+      for (i = 1; i < n; i++) if (Y[i] > FLOOR) { Y[i] = FLOOR; X[i] += (cable.px[i] - X[i]) * 0.3; }
+    }
+    var dd = 'M' + X[0].toFixed(1) + ' ' + Y[0].toFixed(1);
+    for (i = 1; i < n; i++) dd += 'Q' + X[i].toFixed(1) + ' ' + Y[i].toFixed(1) + ' ' + ((X[i] + X[i + 1]) / 2).toFixed(1) + ' ' + ((Y[i] + Y[i + 1]) / 2).toFixed(1);
+    dd += 'L' + ex.toFixed(1) + ' ' + ey.toFixed(1);
+    for (i = 0; i < 4; i++) cabPaths[i].setAttribute('d', dd);
+    var lit = cable.mode === 'on';
+    cabPaths[3].style.opacity = lit ? 1 : 0; if (lit) cabPaths[3].style.strokeDashoffset = (70 - ((cable.t * 1.7) % 1) * (CLEN + 160)).toFixed(0);
+    var want = (cable.mode === 'in' || lit || cable.mode === 'rest') ? 0 : Math.atan2(ey - Y[n - 2], ex - X[n - 2]), da = want - cable.ang;
+    while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    cable.ang += da * Math.min(1, dt * 14);
+    plugEl.style.transform = 'translate(' + ex + 'px,' + ey + 'px) rotate(' + cable.ang + 'rad)';
+    plugHit.style.transform = 'translate(' + (ex + Math.cos(cable.ang) * 25) + 'px,' + (ey + Math.sin(cable.ang) * 25) + 'px)';
+  }
+  plugHit.addEventListener('pointerdown', function (ev) {
+    if (G.phase !== 'play' || (cable.mode !== 'rest' && cable.mode !== 'back')) return;
+    ev.stopPropagation(); ev.preventDefault();
+    try { plugHit.setPointerCapture(ev.pointerId); } catch (e) {}
+    var q = toStage(ev); cable.gx = cable.ex - q[0]; cable.gy = cable.ey - q[1]; cable.tx = cable.ex; cable.ty = cable.ey; cable.mode = 'held'; G.idle = 0; halo.style.opacity = 1;
+  });
+  plugHit.addEventListener('pointermove', function (ev) { if (cable.mode === 'held') { var q = toStage(ev); cable.tx = q[0] + cable.gx; cable.ty = q[1] + cable.gy; } });
+  function plugDrop() {
+    if (cable.mode !== 'held') return;
+    G.idle = 0;
+    var dx = cable.ex - PLUG_IN[0], dy = cable.ey - PLUG_IN[1];
+    if (Math.sqrt(dx * dx + dy * dy) < G.reach) { plugSnap(); return; }
+    G.fails++; G.reach = Math.min(260, G.reach + 45); cable.mode = 'back'; cable.t = 0; cable.fx = cable.ex; cable.fy = cable.ey; halo.style.opacity = .45;
+  }
+  plugHit.addEventListener('pointerup', plugDrop); plugHit.addEventListener('pointercancel', plugDrop);
+
+  // the editors' quotes arrive one by one, each gets stamped, then the character sighs
+  var quoteTimers = [];
+  function playQuotes() {
+    quoteTimers.forEach(clearTimeout); quoteTimers = [];
+    var box = $('card1cbox'), qq = $('quotes').children, i;
+    box.classList.remove('said', 'ready');
+    for (i = 0; i < qq.length; i++) qq[i].className = 'qt';
+    for (i = 0; i < qq.length; i++) (function (e, n) {
+      quoteTimers.push(setTimeout(function () { e.classList.add('in'); }, 500 + n * 750));
+      quoteTimers.push(setTimeout(function () { e.classList.add('stamped'); }, 950 + n * 750));
+    })(qq[i], i);
+    quoteTimers.push(setTimeout(function () { box.classList.add('said'); }, 500 + qq.length * 750 + 250));
+    quoteTimers.push(setTimeout(function () { box.classList.add('ready'); }, 500 + qq.length * 750 + 1000));
+  }
+
+  // ---- flow: welcome -> pick -> (start) -> intro -> ring -> card1 -> play -> solved -> card2 -> roll -> end ----
+  var halo = $('halo'), pscreen = $('pscreen'), badge = $('badge'), clockT = $('clockT');
+  var G = { scene: 1, phase: 'boot', t: 0, idle: 0, fails: 0, reach: 150, count: 0, nextCount: 0, clock: 450, clockTo: 450 };
+  // the clock is built from painted digits: [x, width] of each glyph in ui-digits.webp (strip is 95px tall), then ':' last
+  var GLYPH = [[0,82],[133,50],[251,71],[372,70],[490,79],[621,70],[744,74],[868,70],[989,77],[1116,75],[1237,32]], shownTime = '';
+  function setClock(t) {
+    if (t === shownTime) return; shownTime = t; clockT.setAttribute('aria-label', t);
+    var html = '';
+    for (var i = 0; i < t.length; i++) { var g = GLYPH[t[i] === ':' ? 10 : +t[i]]; html += '<i class="dg" style="width:' + (g[1] / 95).toFixed(3) + 'em;background-position:' + (-g[0] / 95).toFixed(3) + 'em 0"></i>'; }
+    clockT.innerHTML = html;
+  }
+  function clockShow(on) { $('clock').classList.toggle('show', on); }
+  function fmt(m) { var h = Math.floor(m / 60), mm = Math.round(m % 60); return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; }
+  function show(id) { ['card1', 'card2', 'card1b', 'card2b', 'card1c', 'card2c', 'card3'].forEach(function (c) { $(c).hidden = c !== id; }); document.body.classList.toggle('card', !!id); }
+  function slots() { var s = document.querySelectorAll('.slot'); for (var i = 0; i < s.length; i++) s[i].className = 'slot'; }
+  var kitchenReady = false;
+  function loadKitchen() { if (kitchenReady) return; kitchenReady = true; var im = new Image(); im.src = 'kitchen.webp'; ['woman-pj.webp', 'man-pj.webp', 'office.webp', 'office3.webp'].forEach(function (u) { var i2 = new Image(); i2.src = u; });
+    var lazy = document.querySelectorAll('img[data-src]'); for (var li = 0; li < lazy.length; li++) lazy[li].src = lazy[li].getAttribute('data-src'); $('hlogo').src = 'logo-s.webp'; new Image().src = 'evo.webp'; new Image().src = 'icons.webp'; new Image().src = 'lock.webp'; new Image().src = 'evo2.webp'; }
+  function screen(name) {
+    $('splash').hidden = name !== 'welcome'; $('backdrop').hidden = name !== 'pick';
+    $('kitchenTop').hidden = name !== 'game'; $('kitchen').hidden = name !== 'game' || G.scene !== 1; $('office').hidden = name !== 'game' || G.scene < 2;
+    $('scPick').hidden = name !== 'pick'; $('scGame').hidden = name !== 'game';
+    var gd = $('gada'); if (name === 'welcome') gd.setAttribute('hidden', ''); else gd.removeAttribute('hidden');
+    gd.style.top = name === 'pick' ? '-.6em' : '';
+    gd.style.color = name === 'pick' ? 'rgba(255, 255, 255, .5)' : 'rgba(74, 44, 23, .4)';
+    document.documentElement.style.background = document.body.style.background = name === 'game' ? '' : '#16323d';
+    if (name !== 'welcome') loadKitchen();
+  }
+  // scene changes happen behind a short full-screen fade, so nothing has to cross-fade (cheap on phones)
+  var wipeEl = $('wipe'), wiping = false;
+  function wipe(fn) {
+    if (wiping) return; wiping = true; wipeEl.classList.add('on');
+    setTimeout(function () { fn(); setTimeout(function () { wipeEl.classList.remove('on'); wiping = false; }, 90); }, 260);   // swap only once the cover is fully opaque
+  }
+  function setScene(n) {
+    G.scene = n; SC = SCENES[n]; $('office').classList.toggle('s3', n === 3); crit.classList.toggle('vid', n === 3);
+    if (n === 3) { beg.on = false; cable.mode = 'off'; } SP = SC.spots; TG = SC.target; cs.last = -1; cs.spot = null; G.fails = 0; G.reach = 150;
+    halo.style.left = TG[0] + 'px'; halo.style.top = TG[1] + 'px';
+    tipPhone.style.right = SC.tipAt[0] + 'px'; tipPhone.style.top = SC.tipAt[1] + 'px';
+  }
+  function setPhase(p) {
+    G.phase = p; G.t = 0; G.idle = 0; G.cs = 0; G.moved = false;
+    if (p !== 'start' && p !== 'roll' && p !== 'slide') clockShow(false);
+    if (p === 'welcome' || p === 'start' || p === 'slide') { cable.mode = 'off'; beg.on = false; }
+    screen(p === 'welcome' ? 'welcome' : p === 'pick' ? 'pick' : 'game');
+    var two = G.scene === 2, three = G.scene === 3, off = G.scene >= 2;
+    $('toast3').classList.toggle('on', three && p === 'ring');
+    if (!(two && (p === 'intro' || p === 'ring'))) $('toast').classList.remove('on'); else if (p === 'ring') $('toast').classList.add('on');
+    stage.classList.toggle('ringing', p === 'ring' && !off);
+    $('office').classList.toggle('calling', p === 'ring' && off);
+    $('monGlow').className = two && (p === 'solved' || p === 'card2' || p === 'end' || p === 'roll') ? 'solved' : three && (p === 'solved' || p === 'card2' || p === 'end') ? 'teaser' : '';
+    $('monHit').style.pointerEvents = p === 'ring' && off ? 'auto' : 'none';
+    pscreen.className = p === 'ring' ? 'ring' : (p === 'solved' || p === 'card2' || p === 'end' || p === 'roll' || p === 'slide') ? 'solved' : '';
+    badge.className = (p === 'ring' || p === 'card1' || p === 'play') ? 'pop' : '';
+    $('phoneHit').style.pointerEvents = p === 'ring' && !off ? 'auto' : 'none';
+    halo.style.opacity = p === 'play' ? .45 : 0;
+    var k;
+    for (k in people) people[k].hit.style.pointerEvents = p === 'pick' ? 'auto' : 'none';
+    marks();
+    if (p === 'welcome') {
+      setScene(1); G.count = 0; G.clock = G.clockTo = 450; setClock(fmt(450)); slots(); show(null);
+      for (k in people) { people[k].put(0, 0, 0.3, 0); people[k].lookHold = null; }
+      cs.mode = 'off';
+    }
+    if (p === 'pick') { for (k in people) { var s2 = SPOT_PICK[k]; people[k].wear('work'); people[k].put(s2[0], s2[1], s2[2], 1); } hero.hop(); }
+    if (p === 'start') {
+      hero.wear(SC.wear); G.clock = SC.from; G.clockTo = SC.to; setClock(fmt(SC.from)); hero.lookHold = null;
+      for (k in people) { if (k === chosen) people[k].put(SC.hero[0], SC.hero[1], SC.hero[2], 1); else people[k].put(0, 0, 0.3, 0); }
+      cs.mode = 'off';
+    }
+    if (p === 'slide') {   // kitchen -> office: both pictures are up while one slides out and the other slides in
+      var sr = stage.getBoundingClientRect(), half = window.innerWidth / (sr.width / 1024) / 2;
+      G.slideL = 2 * half + 500; G.slideSwap = (half + 60) / G.slideL; G.slid = false;
+      $('office').hidden = false; $('kitchen').style.willChange = $('office').style.willChange = 'transform';
+      $('office').style.transform = 'translateX(' + G.slideL + 'px)';
+      G.clock = 450; G.clockTo = 565; setClock(fmt(450)); hero.lookHold = null; cs.mode = 'off';
+    }
+    if (p === 'ring') { G.count = 1; G.nextCount = 0.25; badge.textContent = '1'; hero.lookHold = 5; }
+    if (p === 'card1') { if (three) { show('card1c'); playQuotes(); } else if (two) { show('card1b'); playTiles(); } else { show('card1'); playNotes(); } }
+    if (p === 'play') { show(null); hero.lookHold = null; if (three) { beg.on = false; cable.mode = 'off'; cs.mode = 'wait'; cs.t = -0.4; } else if (two) { cs.mode = 'off'; beg.on = true; beg.t = 0; beg.win = -1; cableStart(); } else { cs.mode = 'wait'; cs.t = -0.4; } }
+    if (p === 'solved') { hero.lookHold = 4; }
+    if (p === 'card2') { if (three) { show('card2c'); playEvo('evo3'); } else if (two) { show('card2b'); openTiles(); } else { show('card2'); playEvo(); } }
+    if (p === 'end') { show('card3'); hero.hop(); }
+  }
+  // Scene 2 popups: the product tiles. Only the first is open; the character sighs at it; after Claude, all of them open.
+  var TILES = [
+    ['לומדת Storyfine', '#e8703a', 'M4 6h16v10H4zM2 19h20M10 9l5 2-5 2z'],
+    ['אנימציה', '#6f8fb8', 'M3 6h18v12H3zM10 9l5 3-5 3z'],
+    ['פודקאסט', '#9a6fc0', 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M9 21h6'],
+    ['משחק', '#58a66b', 'M7 8h10a5 5 0 0 1 4.6 7l-.6 1.500a2.300 2.300 0 0 1-4 .4L15.500 15h-7L7 16.900a2.300 2.300 0 0 1-4-.4L2.400 15A5 5 0 0 1 7 8zM7 11v3M5.500 12.500h3M16 11.500h.01M18 13.500h.01'],
+    ['סימולציה', '#e2a13a', 'M4 5h10v7H8l-3 3v-3H4zM16 9h4v8h-1v3l-3-3h-5v-2'],
+    ['אינפוגרפיקה', '#d9607a', 'M4 20V10M10 20V4M16 20v-7M22 20H2']
+  ];
+  ['tilesA', 'tilesB'].forEach(function (id) {
+    var h = '';
+    for (var i = 0; i < TILES.length; i++) h += '<div class="tile"><i class="ico" style="background-position:' + (i * 20) + '% 0"></i><u class="lk"></u><b>' + TILES[i][0] + '</b></div>';
+    $(id).innerHTML = h;
+  });
+  // why each locked product is out of reach today (index = tile); wording follows the avatar where it addresses the player
+  function blocker(i) {
+    var f = chosen === 'woman';
+    return [null,
+      'הפקת אנימציה? תקציב של 15K ש"ח',
+      'זימון המשתתפים לאולפן פודקאסט בהרצליה',
+      'פיתוח משחק? יש לך מתכנת בצוות?',
+      f ? 'על מי את עובדת, איך בדיוק תעשי סימולציות?' : 'על מי אתה עובד, איך בדיוק תעשה סימולציות?',
+      'המעצבת הגרפית פנויה רק בעוד חודשיים'][i];
+  }
+  var tbub = document.createElement('div'); tbub.className = 'tbub'; $('tilesA').appendChild(tbub); var tbubTimer = 0;
+  (function () { var mt = $('monTiles').children; for (var i = 0; i < mt.length; i++) mt[i].style.backgroundPosition = (i * 20) + '% 0'; })();
+  var tileTimers = [];
+  function later(fn, ms) { tileTimers.push(setTimeout(fn, ms)); }
+  function lockTiles(id, liveFirst) { var ts = $(id).querySelectorAll('.tile'); for (var i = 0; i < ts.length; i++) { ts[i].className = i ? 'tile lock' : liveFirst ? 'tile live' : 'tile'; ts[i].querySelector('.lk').style.backgroundPosition = '0 0'; } return ts; }
+  // Unlocking is quiet: the closed lock becomes the open one, the colour fades in, the lock fades out. Nothing moves or changes size.
+  function unlock(e) {
+    e.querySelector('.lk').style.backgroundPosition = '100% 0'; e.className = 'tile opening';
+    setTimeout(function () { if (e.classList.contains('opening')) e.className = 'tile'; }, 260);
+  }
+  function sayIt() { var box = $('card1bbox'); if (box.classList.contains('said')) return; clearTimeout(tbubTimer); tbub.classList.remove('on'); box.classList.add('said'); $('tilesA').children[0].className = 'tile'; later(function () { box.classList.add('ready'); }, 650); }
+  function nudge() {   // nothing chosen yet: a small push toward the only open tile
+    if ($('card1bbox').classList.contains('said')) return;
+    var t0 = $('tilesA').children[0], W = $('tilesA').offsetWidth, em = parseFloat(getComputedStyle(tbub).fontSize) || 14, half = 5.75 * em + 4;
+    clearTimeout(tbubTimer); tbub.textContent = T.pick; tbub.style.left = Math.max(half, Math.min(W - half, t0.offsetLeft + t0.offsetWidth / 2)) + 'px'; tbub.style.top = (t0.offsetTop + t0.offsetHeight * 0.12) + 'px';
+    tbub.classList.remove('on'); void tbub.offsetWidth; tbub.classList.add('on');
+    later(sayIt, 9000);
+  }
+  function playTiles() { tileTimers.forEach(clearTimeout); tileTimers = []; tbub.classList.remove('on'); $('card1bbox').classList.remove('said', 'ready'); lockTiles('tilesA', true); later(nudge, 3200); }
+  function openTiles() {
+    tileTimers.forEach(clearTimeout); tileTimers = [];
+    var ts = lockTiles('tilesB', false), box = $('tilesB'), ev = $('evo2');
+    box.classList.remove('dimmed'); ev.classList.remove('on'); clearInterval(evoTimer); clearTimeout(evoTimer); evoFrame(0, 'evo2');
+    for (var i = 1; i < ts.length; i++) (function (e, n) { later(function () { unlock(e); }, 350 + (n - 1) * 120); })(ts[i], i);
+    // once they are all open, they step back and Claude grows in front of them
+    later(function () { box.classList.add('dimmed'); ev.classList.add('on'); playEvo('evo2', 200); }, 350 + 4 * 120 + 650);
+  }
+  $('tilesA').addEventListener('click', function (ev) {
+    var t = ev.target.closest ? ev.target.closest('.tile') : null; if (!t) return;
+    if (t === this.children[0]) { tbub.classList.remove('on'); sayIt(); return; }
+    t.classList.remove('no'); void t.offsetWidth; t.classList.add('no');
+    var i = Array.prototype.indexOf.call(this.children, t), W = this.offsetWidth, em = parseFloat(getComputedStyle(tbub).fontSize) || 14, half = 5.75 * em + 4;
+    tbub.textContent = blocker(i); tbub.style.left = Math.max(half, Math.min(W - half, t.offsetLeft + t.offsetWidth / 2)) + 'px'; tbub.style.top = (t.offsetTop + t.offsetHeight * 0.3) + 'px';
+    tbub.classList.remove('on'); void tbub.offsetWidth; tbub.classList.add('on');
+    clearTimeout(tbubTimer); tbubTimer = setTimeout(function () { tbub.classList.remove('on'); }, 2600);
+    if (!$('card1bbox').classList.contains('said')) { tileTimers.forEach(clearTimeout); tileTimers = []; later(nudge, 3600); }   // give time to read, then nudge toward the open tile
+  });
+  // Skill popup: step through the evolution sheet once and stay on the last frame.
+  var evoTimer = 0;
+  function evoFrame(i, id) { $(id || 'evo').style.backgroundPosition = (i % 6) * 20 + '% ' + Math.floor(i / 6) * 25 + '%'; }
+  function playEvo(id, wait) {
+    clearInterval(evoTimer); clearTimeout(evoTimer);
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { evoFrame(29, id); return; }
+    evoFrame(0, id);
+    var t0 = 0, last = 0;
+    evoTimer = setTimeout(function () {
+      t0 = performance.now();
+      evoTimer = setInterval(function () {
+        var i = Math.min(29, Math.floor((performance.now() - t0) / 77));
+        if (i !== last) { last = i; evoFrame(i, id); }
+        if (i >= 29) clearInterval(evoTimer);
+      }, 30);
+    }, wait == null ? 450 : wait);
+  }
+  // Popup 1: each notification flies out of the phone to its place; the text and the button arrive after the last one.
+  var noteAnims = [], noteTimer = 0;
+  function playNotes() {
+    var box = $('card1box'), st = $('pstage'), notes = st.querySelectorAll('.pn'), phone = st.querySelector('.pphone'), i;
+    box.classList.remove('ready'); st.classList.remove('go'); clearTimeout(noteTimer);
+    for (i = 0; i < noteAnims.length; i++) noteAnims[i].cancel(); noteAnims = [];
+    void st.offsetWidth; st.classList.add('go');
+    var pr = phone.getBoundingClientRect(), px = pr.left + pr.width * 0.5, py = pr.top + pr.height * 0.45;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches, gap = calm ? 0 : 330, first = calm ? 0 : 350;
+    for (i = 0; i < notes.length; i++) {
+      var n = notes[i], r = n.getBoundingClientRect(), dx = px - (r.left + r.width / 2), dy = py - (r.top + r.height / 2), rot = n.getAttribute('data-r') + 'deg';
+      n.style.transform = 'rotate(' + rot + ')';
+      if (!n.animate) { n.style.opacity = 1; continue; }
+      noteAnims.push(n.animate([
+        { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.12) rotate(0deg)', opacity: 0 },
+        { opacity: 1, offset: 0.3 },
+        { transform: 'translate(0,0) scale(1.07) rotate(' + rot + ')', opacity: 1, offset: 0.78 },
+        { transform: 'translate(0,0) scale(1) rotate(' + rot + ')', opacity: 1 }
+      ], { duration: calm ? 1 : 520, delay: first + i * gap, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }));
+    }
+    noteTimer = setTimeout(function () { box.classList.add('ready'); }, first + (notes.length - 1) * gap + (calm ? 50 : 600));
+  }
+  function solved() { burst(TG[0], TG[1] - 60, 14); hero.hop(); setPhase('solved'); }
+  $('goStart').addEventListener('click', function () { wipe(function () { setPhase('pick'); }); });
+  $('goPlay').addEventListener('click', function () { wipe(function () { setPhase('start'); }); });
+  $('goRandom').addEventListener('click', function () { choose(Math.random() < 0.5 ? 'woman' : 'man', true); wipe(function () { setPhase('start'); }); });
+  Object.keys(people).forEach(function (k) { people[k].hit.addEventListener('pointerdown', function (ev) { ev.stopPropagation(); if (G.phase === 'pick') choose(k); }); });
+  $('phoneHit').addEventListener('pointerdown', function (ev) { ev.stopPropagation(); if (G.phase === 'ring') setPhase('card1'); });
+  $('monHit').addEventListener('pointerdown', function (ev) { ev.stopPropagation(); if (G.phase === 'ring') setPhase('card1'); });
+  $('go1b').addEventListener('click', function () { setPhase('play'); });
+  $('go2b').addEventListener('click', function () { show(null); document.querySelector('.slot[data-n="2"]').className = 'slot on'; setTimeout(function () { G.clock = 565; G.clockTo = 840; setPhase('roll'); }, 900); });
+  $('go1c').addEventListener('click', function () { setPhase('play'); });
+  $('go2c').addEventListener('click', function () { show(null); document.querySelector('.slot[data-n="3"]').className = 'slot on'; setTimeout(function () { setPhase('end'); }, 900); });
+  $('go1').addEventListener('click', function () { setPhase('play'); });
+  $('go2').addEventListener('click', function () {
+    show(null); document.querySelector('.slot[data-n="1"]').className = 'slot on';
+    setTimeout(function () { setPhase('slide'); }, 700);   // on to the office: the clock runs while the kitchen slides out and the office slides in
+  });
+  // share: WhatsApp opens with the message ready and lets the player pick who gets it
+  (function () {
+    var url = location.origin + location.pathname, msg = 'שיחקתי ב"אני וקלוד", משחקון קצר על יום עבודה של איש/אשת למידה עם Claude. תנסו גם: ' + url, a = $('goShare');
+    a.href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+  })();
+  $('view').addEventListener('pointerdown', function () { if (G.phase === 'intro' || G.phase === 'play' || G.phase === 'ring') hero.hop(); });
+
+  // hints: only when the player has done nothing for a few seconds
+  var tipPhone = $('tipPhone'), tipCrit = $('tipCrit'), HINT_AFTER = 3.5, forceTip = /tips/.test(qs);
+  function hintFrame(dt) {
+    if (G.scene === 3) {   // the computer calls first, then Claude (cassette in hand) asks to be thrown into it
+      G.idle = (G.phase === 'ring' || G.phase === 'play') ? G.idle + dt : 0;
+      var late3 = G.idle > HINT_AFTER || forceTip, h3 = cs.mode === 'held';
+      var p3 = h3 ? T.drop : T.tap2; if (tipPhone.textContent !== p3) tipPhone.textContent = p3;
+      tipPhone.classList.toggle('on', late3 && (G.phase === 'ring' || (G.phase === 'play' && h3)));
+      var on3 = G.phase === 'play' && cs.mode === 'stay' && (late3 || (G.t > 0.8 && G.t < 5 && !G.fails));
+      if (tipCrit.textContent !== T.feed) tipCrit.textContent = T.feed;
+      if (on3) { tipCrit.style.left = '36px'; tipCrit.style.top = '800px'; tipCrit.className = 'tip tl on'; } else tipCrit.classList.remove('on');
+      return;
+    }
+    var two = G.scene === 2, held = two ? cable.mode === 'held' : cs.mode === 'held';
+    G.idle = (G.phase === 'ring' || G.phase === 'play') ? G.idle + dt : 0;
+    var late = G.idle > HINT_AFTER || forceTip, onPhone = late && (G.phase === 'ring' || (G.phase === 'play' && held));
+    var text = held ? T.drop : G.scene === 2 ? T.tap2 : T.tapPhone; if (tipPhone.textContent !== text) tipPhone.textContent = text;
+    tipPhone.classList.toggle('on', onPhone);
+    var peeking = G.phase === 'play' && (two ? cable.mode === 'rest' : cs.mode === 'stay' && cs.spot), tp = two ? [26, BEG[1] - 462, 'tl'] : peeking ? cs.spot.tip : null;
+    var asks = two && peeking && beg.t > 0.45 && beg.t < 5 && !G.fails;   // his first words, right after he pops in
+    var ct = asks ? T.please : two ? T.plugMe : T.catchMe; if (tipCrit.textContent !== ct) tipCrit.textContent = ct;
+    if (peeking && (late || asks)) { tipCrit.style.left = tp[0] + 'px'; tipCrit.style.top = tp[1] + 'px'; tipCrit.className = 'tip ' + tp[2] + ' on'; }
+    else tipCrit.classList.remove('on');
+  }
+  function flowFrame(dt) {
+    G.t += dt;
+    // every scene opens with the clock: it pops in above the kitchen, runs to the scene's hour, and leaves
+    if (G.phase === 'start') {
+      if (G.t > 0.3 && G.cs === 0) { clockShow(true); G.cs = 1; }
+      if (G.t > 0.75) { G.clock = Math.min(G.clockTo, G.clock + dt * (SC.to - SC.from) / 0.8); setClock(fmt(G.clock)); }
+      if (G.t > 2.2 && G.cs === 1) { clockShow(false); G.cs = 2; }
+      if (G.t > 2.55) setPhase('intro');
+    }
+    if (G.phase === 'slide') {
+      if (G.cs === 0) { clockShow(true); G.cs = 1; }
+      if (G.t > 0.45) { G.clock = Math.min(G.clockTo, G.clock + dt * 115 / 1.55); setClock(fmt(G.clock)); }
+      var u = ease(Math.max(0, Math.min(1, (G.t - 0.7) / 1.2))), L = G.slideL, k1 = SCENES[1].hero, k2 = SCENES[2].hero;
+      $('kitchen').style.transform = 'translateX(' + (-L * u) + 'px)'; $('office').style.transform = 'translateX(' + (L * (1 - u)) + 'px)';
+      if (!G.slid && u >= G.slideSwap) { G.slid = true; hero.wear('work'); }   // the outfit changes while the character is off screen
+      if (G.slid) hero.put(k2[0] + L * (1 - u), k2[1], k2[2], 1); else hero.put(k1[0] - L * u, k1[1], k1[2], 1);
+      if (G.t > 2.5 && G.cs === 1) { clockShow(false); G.cs = 2; }
+      if (G.t > 2.85) {
+        $('kitchen').style.transform = $('office').style.transform = ''; $('kitchen').style.willChange = $('office').style.willChange = '';
+        setScene(2); hero.put(k2[0], k2[1], k2[2], 1); setPhase('intro');
+      }
+    }
+    if (G.phase === 'intro') {
+      if (G.scene >= 2) { if (G.t > 0.35) $(G.scene === 3 ? 'toast3' : 'toast').classList.add('on'); if (G.t > 2.2) setPhase('ring'); }   // the message stays up until the computer is tapped
+      else if (G.t > 1.0) setPhase('ring');
+    }
+    if (G.phase === 'ring' && G.count < 10 && G.t > G.nextCount) { G.count++; G.nextCount = G.t + Math.max(0.09, 0.3 - G.count * 0.02); badge.textContent = G.count; badge.className = ''; void badge.offsetWidth; badge.className = 'pop'; }
+    if (G.phase === 'solved' && G.t > (G.scene === 3 ? 3.6 : 1.5)) setPhase('card2');
+    if (G.phase === 'roll') {   // the same clock moment, running on to the next scene's hour
+      if (G.cs === 0) { clockShow(true); G.cs = 1; }
+      if (G.t > 0.5) { G.clock = Math.min(G.clockTo, G.clock + dt * 160); setClock(fmt(G.clock)); }
+      if (G.clock >= G.clockTo && G.t > 2.1 && G.cs === 1) { clockShow(false); G.cs = 2; }
+      if (G.cs === 2 && G.t > 2.45 && !G.moved) { G.moved = true; wipe(function () { setScene(3); setPhase('intro'); }); }
+    }
+  }
+
+  // ---- main loop ----
+  var dbg = $('dbg'), frames = 0, fpsT = 0, fps = 0, t0 = performance.now(), last = t0;
+  if (/debug/.test(qs)) dbg.hidden = false;
+  function frame(now) {
+    var t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    flowFrame(dt); hintFrame(dt);
+    people.woman.frame(t, dt); people.man.frame(t, dt);
+    for (var i = bits.length - 1; i >= 0; i--) {
+      var b = bits[i]; b.t += dt; b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.t > 0.9) { b.e.remove(); bits.splice(i, 1); continue; }
+      b.e.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px)'; b.e.style.opacity = 1 - b.t / 0.9;
+    }
+    critFrame(t, dt); begFrame(t, dt); cableFrame(t, dt);
+    frames++;
+    if (now - fpsT > 500) { fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; if (!dbg.hidden) dbg.textContent = fps + ' fps  ' + G.phase + '\n' + window.innerWidth + 'x' + window.innerHeight + ' @' + window.devicePixelRatio + 'x'; }
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('load', function () { setTimeout(function () { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Karantina:wght@700&family=Rubik:wght@400;500;700;800&display=swap'; document.head.appendChild(l); }, 50); });
+
+  fit();
+  choose(/#man\b|[?&]man\b/.test(qs) ? 'man' : 'woman', true);
+  setPhase('welcome');
+  var ph = /phase=(\w+)/.exec(qs);
+  if (ph && ph[1] !== 'welcome') {
+    if (/scene=2/.test(qs)) { setScene(2); document.querySelector('.slot[data-n="1"]').className = 'slot on'; }
+    if (/scene=3/.test(qs)) { setScene(3); ['1', '2'].forEach(function (n) { document.querySelector('.slot[data-n="' + n + '"]').className = 'slot on'; }); }
+    if (ph[1] === 'end') { ['1', '2', '3'].forEach(function (n) { document.querySelector('.slot[data-n="' + n + '"]').className = 'slot on'; }); setClock('14:00'); }
+    if (ph[1] !== 'pick') setPhase('start');
+    if (ph[1] === 'roll') { G.clock = 450; G.clockTo = 540; setClock(fmt(450)); }
+    setPhase(ph[1]);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

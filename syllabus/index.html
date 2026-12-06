@@ -66,13 +66,16 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 
 /* sessions */
 .session { break-inside: avoid; border: 1.2px solid var(--ink); border-radius: 5mm; margin-bottom: 4.5mm; overflow: hidden; }
-.session__head { display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: center; padding: 3.2mm 4.5mm; background: var(--c); color: #fff; }
+.session__head { display: grid; grid-template-columns: auto 1fr auto; gap: 4mm; align-items: center; padding: 3.2mm 4.5mm; background: var(--c); color: #fff; }
 .session__n { font: 700 22pt/1 "Josefin", sans-serif; width: 11mm; height: 11mm; border-radius: 50%; background: #fff; color: var(--c); display: grid; place-items: center; padding-top: 1.2mm; }
 .session__head h3 { color: #fff; font-size: 14pt; font-weight: 700; }
 .session__head p { margin: .6mm 0 0; font-size: 9.6pt; opacity: .92; }
 .session__body { display: grid; grid-template-columns: 1.55fr 1fr; gap: 0; }
 .session__main { padding: 3.5mm 4.5mm 3mm; }
 .session__side { padding: 3.5mm 4.5mm 3mm; background: #fafaf8; border-inline-start: 1px dashed var(--pencil); font-size: 10pt; }
+.session__date { justify-self: end; text-align: center; background: #fff; color: var(--c); border-radius: 3mm; padding: 1.4mm 3mm .8mm; line-height: 1.05; }
+.session__date b { display: block; font: 700 15pt/1 "Josefin", sans-serif; }
+.session__date small { font-size: 8pt; font-weight: 700; }
 .label { font-size: 9pt; font-weight: 700; color: var(--c); margin: 0 0 1.2mm; }
 .session__side .label + p, .session__side p { margin-bottom: 2.4mm; }
 .s1 { --c: var(--clay); } .s2 { --c: var(--wing); } .s3 { --c: #6aa22c; } .s4 { --c: #1d1d1d; }
@@ -113,8 +116,8 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
 </header>
 
 <div class="facts">
-  <div class="fact"><b>4 מפגשים</b><span>שעה וחצי כל אחד, 6 שעות בסך הכול</span></div>
-  <div class="fact"><b>אונליין ב־Zoom</b><span>בימי א׳, 18:00 עד 19:30</span></div>
+  <div class="fact"><b>4 מפגשים</b><span>שעה וחצי כל אחד, אונליין בזום</span></div>
+  <div class="fact"><b>מחזור ינואר</b><span>מ־03.01 עד 31.01, בימי א׳ בשעה 18:00</span></div>
   <div class="fact"><b>עד 10 משתתפים</b><span>קבוצה קטנה וליווי אישי</span></div>
 </div>
 
@@ -155,7 +158,7 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
   <h2 style="--c:var(--leaf)">תוכנית המפגשים</h2>
 
   <article class="session s1">
-    <div class="session__head"><span class="session__n">1</span><div><h3>מי זה <span class="latin">Claude</span>? יום הקליטה וההיכרות</h3><p>היכרות, סביבות עבודה, מודלים והרגלי עבודה נכונים</p></div></div>
+    <div class="session__head"><span class="session__n">1</span><div><h3>מי זה <span class="latin">Claude</span>? יום הקליטה וההיכרות</h3><p>היכרות, סביבות עבודה, מודלים והרגלי עבודה נכונים</p></div><span class="session__date"><b>03.01</b><small>יום א׳ · 18:00</small></span></div>
     <div class="session__body">
       <div class="session__main">
         <p class="label">מה לומדים</p>
@@ -181,7 +184,7 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
   </div>
 
   <article class="session s2">
-    <div class="session__head"><span class="session__n">2</span><div><h3><span class="latin">Skills</span>: יום הפיתוח המקצועי</h3><p>מלמדים את <span class="latin">Claude</span> את שיטת העבודה שלכם</p></div></div>
+    <div class="session__head"><span class="session__n">2</span><div><h3><span class="latin">Skills</span>: יום הפיתוח המקצועי</h3><p>מלמדים את <span class="latin">Claude</span> את שיטת העבודה שלכם</p></div><span class="session__date"><b>10.01</b><small>יום א׳ · 18:00</small></span></div>
     <div class="session__body">
       <div class="session__main">
         <p class="label">מה לומדים</p>
@@ -205,7 +208,7 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
   </article>
 
   <article class="session s3">
-    <div class="session__head"><span class="session__n">3</span><div><h3><span class="latin">Claude</span> כמפיק: יום העבודה בהפקה</h3><p>לומדה בשיטת <span class="latin">vibe coding</span></p></div></div>
+    <div class="session__head"><span class="session__n">3</span><div><h3><span class="latin">Claude</span> כמפיק: יום העבודה בהפקה</h3><p>לומדה בשיטת <span class="latin">vibe coding</span></p></div><span class="session__date"><b>24.01</b><small>יום א׳ · 18:00</small></span></div>
     <div class="session__body">
       <div class="session__main">
         <p class="label">מה לומדים</p>
@@ -230,7 +233,7 @@ ul.dots li::before { content: ""; position: absolute; inset-inline-start: 0; top
   </article>
 
   <article class="session s4">
-    <div class="session__head"><span class="session__n">4</span><div><h3><span class="latin">Claude</span> בהפקות וידאו: יום באולפן</h3><p>חיבורי MCP, Skills לעריכה, קריינות וכתוביות</p></div></div>
+    <div class="session__head"><span class="session__n">4</span><div><h3><span class="latin">Claude</span> בהפקות וידאו: יום באולפן</h3><p>חיבורי MCP, Skills לעריכה, קריינות וכתוביות</p></div><span class="session__date"><b>31.01</b><small>יום א׳ · 18:00</small></span></div>
     <div class="session__body">
       <div class="session__main">
         <p class="label">מה לומדים</p>

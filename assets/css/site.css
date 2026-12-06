@@ -670,3 +670,34 @@ main { overflow-x: clip; }
 .side-card__tag { font-size: .62em; font-weight: 400; opacity: .7; white-space: nowrap; }
 .toolkit[hidden], .toolkit > [hidden] { display: none; }
 .toolkit:has(> [hidden]) { grid-template-columns: 1fr; }
+
+/* ---------------- cohorts: December is closed, January is open (rubber stamps) ---------------- */
+.cohorts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1rem, 2.5vw, 1.6rem); margin-top: .4rem; }
+.cohort { position: relative; border: var(--line); border-radius: var(--radius-card); background: var(--card); padding: clamp(1.2rem, 3.5vw, 1.9rem); box-shadow: 8px 8px 0 rgb(0 0 0 / .08); }
+.cohort__name { font-size: var(--step-1); font-weight: 700; margin: 0 0 1.6rem; }
+.cohort__dates { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+.cohort__dates li { font-family: "Josefin", sans-serif; font-weight: 700; font-size: 1.15rem; padding: .35rem .75rem .2rem; border: 1.5px solid var(--ink); border-radius: var(--radius-pill); background: var(--paper); }
+.cohort__when { margin: .9rem 0 0; color: var(--graphite); }
+.cohort--closed { background: var(--paper-deep); }
+.cohort--closed .cohort__name, .cohort--closed .cohort__dates li { color: #8a8a86; border-color: #b4b4b0; }
+.cohort--closed .cohort__dates li { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: rgb(196 58 48 / .7); }
+.cohort--open { background: #fbfdf5; box-shadow: inset 0 0 0 3px var(--leaf), 8px 8px 0 rgb(147 200 62 / .35); }
+.cohort--open .cohort__dates li { background: var(--leaf); }
+.stamp {
+  position: absolute; z-index: 3; inset-inline-end: clamp(.8rem, 3vw, 1.6rem); top: clamp(.7rem, 2vw, 1.1rem);
+  display: grid; justify-items: center; line-height: 1.05; padding: .5rem 1.05rem .4rem; border: 4px double currentColor; border-radius: 12px; background: rgb(255 255 255 / .35);
+  font-weight: 700; transform: rotate(var(--rot)); pointer-events: none;
+}
+.stamp span { font-size: .95rem; }
+.stamp b { font-size: 1.75rem; color: inherit; }
+.stamp--closed { color: #c43a30; --rot: -11deg; }
+.stamp--open { color: #3f8a1c; --rot: 8deg; }
+.cohorts.is-waiting .stamp { opacity: 0; }
+.cohorts.is-stamped .stamp { animation: stamp-in .42s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cohorts.is-stamped .stamp--open { animation-delay: .6s; }
+.cohorts.is-stamped .cohort--closed { animation: stamp-shake .3s .2s both; }
+.cohorts.is-stamped .cohort--open { animation: stamp-shake .3s .8s both; }
+@keyframes stamp-in { 0% { opacity: 0; transform: rotate(var(--rot)) scale(2.6); } 60% { opacity: 1; transform: rotate(var(--rot)) scale(.92); } 100% { opacity: 1; transform: rotate(var(--rot)) scale(1); } }
+@keyframes stamp-shake { 30% { transform: translate(2px, 3px); } 60% { transform: translate(-2px, -1px); } }
+@media (prefers-reduced-motion: reduce) { .cohorts.is-waiting .stamp { opacity: 1; } .cohorts.is-stamped .stamp, .cohorts.is-stamped .cohort { animation: none; } }
+@media (max-width: 700px) { .cohorts { grid-template-columns: 1fr; } .cohort__name { margin-bottom: 2.4rem; } .stamp b { font-size: 1.5rem; } }

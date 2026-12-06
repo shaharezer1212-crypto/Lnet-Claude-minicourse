@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#f4f2ec">
   <link rel="preload" href="assets/fonts/FbGazoz-Bold.otf" as="font" type="font/otf" crossorigin>
   <link rel="preload" href="assets/img/hero-trio.webp" as="image">
-  <link rel="stylesheet" href="assets/css/site.css?v=20261206a">
+  <link rel="stylesheet" href="assets/css/site.css?v=20261206b">
   <script src="assets/js/config.js?v=20261108a"></script>
 </head>
 <body>
@@ -76,6 +76,7 @@
         <div class="hero__meta">
           <a class="btn" href="https://www.lnet.co.il/contact-us" target="_blank" rel="noopener" data-questions>להרשמה למחזור ינואר וקבלת הסילבוס המלא</a>
           <p class="hero__date">המפגשים <b>בימי א׳, בשעה 18:00, אונליין ב־Zoom</b>. עד 10 משתתפים.</p>
+          <p class="hero__notice"><span>ההרשמה למחזור דצמבר הסתיימה.</span> <b>מהרו לתפוס מקומות למחזור ינואר!</b></p>
         </div>
       </div>
     </section>
@@ -187,19 +188,6 @@
             <li><span class="check" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M2 7.5 5.5 11 12 3.5" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>סט Skills מותאם למפתחי למידה</li>
           </ul>
           <p class="offer__note" data-sketch><span class="i" aria-hidden="true">i</span>ההשתתפות מחייבת חשבון Claude Pro בתשלום (20 דולר לחודש), שאינו כלול במחיר הסדנה.</p>
-          <div class="cohorts" id="cohorts" aria-label="מחזורי הסדנה">
-            <article class="cohort cohort--closed">
-              <p class="cohort__name">מחזור דצמבר</p>
-              <ul class="cohort__dates" aria-label="מועדי מחזור דצמבר"><li>06.12</li><li>13.12</li><li>27.12</li><li>03.01</li></ul>
-              <span class="stamp stamp--closed" role="img" aria-label="ההרשמה הסתיימה"><span>ההרשמה</span><b>הסתיימה</b></span>
-            </article>
-            <article class="cohort cohort--open">
-              <p class="cohort__name">מחזור ינואר</p>
-              <ul class="cohort__dates" aria-label="מועדי מחזור ינואר"><li>03.01</li><li>10.01</li><li>24.01</li><li>31.01</li></ul>
-              <p class="cohort__when">ימי א׳ · 18:00 עד 19:30 · Zoom</p>
-              <span class="stamp stamp--open" role="img" aria-label="ההרשמה פתוחה"><span>ההרשמה</span><b>פתוחה!</b></span>
-            </article>
-          </div>
           <div class="cta scene hatched" data-scene data-sketch>
             <div class="runner" aria-hidden="true" data-frame="a">
               <img class="runner__a" src="assets/img/claude-walk.webp" width="640" height="638" alt="" loading="lazy">
@@ -238,14 +226,5 @@
 
   <script src="assets/js/sketch.js?v=20261108a"></script>
   <script src="assets/js/main.js?v=20261108a"></script>
-  <script>
-    // the cohort stamps land when the cards scroll into view
-    (function () {
-      var box = document.getElementById('cohorts'); if (!box || !('IntersectionObserver' in window)) return;
-      box.classList.add('is-waiting');
-      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { box.classList.add('is-stamped'); io.disconnect(); } }); }, { threshold: .55 });
-      io.observe(box);
-    })();
-  </script>
 </body>
 </html>
